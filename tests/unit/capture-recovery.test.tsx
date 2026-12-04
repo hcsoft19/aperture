@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CaptureWizard } from "@/features/capture/capture-wizard";
+import { assessSource } from "@/features/capture/guidance/sample";
 import { describePhotograph, jpegFromDecodedBitmap } from "@/features/capture/media";
 import { cancelCaptureAction, finishCaptureAction, preparePhotoAction } from "@/features/capture/actions";
 import type { CaptureSessionView } from "@/features/capture/queries";
@@ -29,6 +30,31 @@ vi.mock("@/features/capture/media", () => ({
 }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: vi.fn() }));
 vi.mock("@/features/capture/quality-actions", () => ({ recordCaptureQualityAction: vi.fn(), saveCaptureSettingsAction: vi.fn() }));
+vi.mock("@/features/capture/guidance/sample", () => ({
+  assessSource: vi.fn(async () => ({
+    assessment: {
+      version: 1,
+      detector: "none",
+      detectorVersion: "none",
+      status: "poor",
+      warnings: ["blur"],
+      metrics: {
+        faceCenterX: null,
+        faceCenterY: null,
+        faceWidth: null,
+        faceHeight: null,
+        yaw: null,
+        pitch: null,
+        roll: null,
+        sharpness: 0,
+        exposure: 0.5,
+        stability: 1,
+      },
+      instruction: "Hold still. The image looks soft.",
+    },
+    luminance: null,
+  })),
+}));
 
 const session: CaptureSessionView = {
   id: "demo-session", status: "draft", sessionType: "baseline", patientName: "Demo Patient", treatmentName: "Demo", bodyArea: "Face",
@@ -151,6 +177,35 @@ describe("capture error recovery", () => {
     expect(screen.getByRole("button", { name: "Finish session" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Discard session" })).toBeDisabled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("accepts an unguided photograph without a softness retake", async () => {
+    const unguided: CaptureSessionView = {
+      ...session,
+      sessionType: "follow_up",
+      protocol: null,
+      guidanceEnabled: true,
+    };
+    vi.mocked(describePhotograph).mockResolvedValue({
+      width: 1200,
+      height: 1600,
+      sha256: "c".repeat(64),
+      mimeType: "image/jpeg",
+      fileSizeBytes: 40,
+    });
+    vi.mocked(preparePhotoAction).mockResolvedValue({ status: "error", message: "The photograph could not be saved." });
+    const user = userEvent.setup();
+    render(<CaptureWizard session={unguided} guidanceEnabled />);
+    await user.upload(screen.getByLabelText("Use a saved photograph"), new File(["pixels"], "photo.jpg", { type: "image/jpeg" }));
+    expect(await screen.findByRole("img", { name: "Review of photograph" })).toBeInTheDocument();
+    expect(screen.queryByText("Hold still. The image looks soft.")).not.toBeInTheDocument();
+    expect(assessSource).not.toHaveBeenCalled();
+    const save = screen.getByRole("button", { name: "Use this photograph" });
+    expect(save).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "This is the photograph to keep." }));
+    expect(save).toBeEnabled();
+    await user.click(save);
+    await waitFor(() => expect(preparePhotoAction).toHaveBeenCalledWith(expect.objectContaining({ angleId: null })));
   });
 
   it("does not treat navigation as a failed finish", async () => {

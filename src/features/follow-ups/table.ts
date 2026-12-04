@@ -43,12 +43,17 @@ type ReminderUpdate = {
   ) => Promise<ReminderResult<Array<{ id: string }> | null>>;
 };
 
+type ReminderDelete = {
+  eq: (column: "treatment_id", value: string) => Promise<ReminderResult<null>>;
+};
+
 type ReminderTable = {
   select: (
     columns: "id, organization_id, treatment_id, due_on, note, completed_at, created_by, created_at",
   ) => ReminderFilter;
   insert: (row: ReminderWrite) => Promise<ReminderResult<null>>;
   update: (row: { completed_at: string }) => ReminderUpdate;
+  delete: () => ReminderDelete;
 };
 
 /**

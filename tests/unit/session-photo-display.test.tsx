@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { SessionPhotographs } from "@/features/capture/session-photographs";
 import { CaptureSetup } from "@/features/capture/capture-setup";
 vi.mock("@/features/capture/actions", () => ({ startCaptureAction: vi.fn() }));
+vi.mock("@/features/patients/actions", () => ({ removeTreatmentAction: vi.fn() }));
 vi.mock("next/image", () => ({
   default: ({ alt, src }: { alt: string; src: string }) => (
     <span role="img" aria-label={alt} data-src={src} />

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { startCaptureAction } from "@/features/capture/actions";
 import type { CapturePatient, CaptureTarget } from "@/features/capture/queries";
+import { RemoveTreatment } from "@/features/patients/remove-treatment";
 
 type CaptureSetupProps = {
   targets: CaptureTarget[];
@@ -234,6 +235,14 @@ export function CaptureSetup({
                         {target.bodyArea} · {target.protocolName}
                       </span>
                     </button>
+                    <div className="mt-2">
+                      <RemoveTreatment
+                        patientId={target.patientId}
+                        treatmentId={target.treatmentId}
+                        treatmentName={target.treatmentName}
+                        destination="capture"
+                      />
+                    </div>
                   </li>
                 );
               })}

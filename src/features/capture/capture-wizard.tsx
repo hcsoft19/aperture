@@ -89,7 +89,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
   const alreadySaved = angle ? saved.has(angle.id) : false;
   const locked = session.status !== "draft";
   const uploadedCount = session.photos.length;
-  const guidanceActive = guidanceEnabled && guidanceOn;
+  const guidanceActive = guidanceEnabled && guidanceOn && !free;
   const baseline = reference?.quality?.faceCenterX != null && reference.quality.faceCenterY != null && reference.quality.faceWidth != null
     ? { centerX: reference.quality.faceCenterX, centerY: reference.quality.faceCenterY, width: reference.quality.faceWidth }
     : null;

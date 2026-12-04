@@ -24,6 +24,7 @@ import {
 import { ReleaseButton, ShareButton } from "@/features/sharing/share-controls";
 import { listTreatmentComparisons } from "@/features/sharing/queries";
 import { guidelineLabel } from "@/features/guidelines/model";
+import { RemoveTreatment } from "@/features/patients/remove-treatment";
 import { listGuidelineChoices } from "@/features/guidelines/queries";
 import { isUuid } from "@/lib/ids";
 
@@ -109,12 +110,19 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
             {treatment.name}
           </h1>
         </div>
-        <Link
-          href={`/patients/${patient.id}/treatments/${treatment.id}/edit`}
-          className={buttonVariants({ size: "lg", variant: "outline", className: "w-full sm:w-auto" })}
-        >
-          Edit treatment
-        </Link>
+        <div className="flex w-full flex-col gap-2 sm:w-64">
+          <Link
+            href={`/patients/${patient.id}/treatments/${treatment.id}/edit`}
+            className={buttonVariants({ size: "lg", variant: "outline", className: "w-full" })}
+          >
+            Edit treatment
+          </Link>
+          <RemoveTreatment
+            patientId={patient.id}
+            treatmentId={treatment.id}
+            treatmentName={treatment.name}
+          />
+        </div>
       </div>
       <dl className="grid gap-3">
         <Detail label="Status" value={treatmentStatusLabel(treatment.status)} />

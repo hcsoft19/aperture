@@ -1,0 +1,15 @@
+---
+description: Deploy Aperture after every finished change
+alwaysApply: true
+---
+
+# Deploy finished work
+
+After a change for this project is finished, ship it. Do not wait for a separate request to commit or deploy.
+
+1. Commit the change on the current working branch. Leave secrets out of the commit.
+2. Fast-forward `main` and `development` to that commit when they can move forward without a merge commit or a force push. Push the working branch, `main`, and `development`.
+3. Apply any new migration to the hosted Supabase project `pnsrvrsgbkafkqqrdxcx`. Do not apply seed data and do not reset the hosted database.
+4. Wait until the production deployment for that commit is READY. The Vercel project is `prj_KyyAsjoOKxp0sPpJaXlSOksEZifW` on team `team_X6dnahgAzlPfhNeVIoN1Eyfv`. Production is `https://aperture-sigma-gilt.vercel.app` and deploys from `main`.
+
+Do not force-push. If `main` or `development` cannot fast-forward, stop and say so.

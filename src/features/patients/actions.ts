@@ -324,6 +324,98 @@ export async function updateTreatmentAction(
   redirect(`/patients/${patientId}/treatments/${treatmentId}`);
 }
 
+export async function removeTreatmentAction(
+  patientId: string,
+  treatmentId: string,
+  destination?: "capture",
+): Promise<ChartActionResult> {
+  if (!isUuid(patientId) || !isUuid(treatmentId)) {
+    return { status: "error", message: "The treatment could not be removed." };
+  }
+
+  const workspace = await requireStaffClinic();
+  if (!workspace?.activeMembership) {
+    return {
+      status: "error",
+      message: "Patient charts are limited to professionals in a clinic.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: patient, error: patientError } = await supabase
+    .from("patients")
+    .select("id")
+    .eq("id", patientId)
+    .eq("organization_id", workspace.activeMembership.organizationId)
+    .maybeSingle();
+
+  if (patientError || !patient) {
+    return { status: "error", message: "The treatment could not be removed." };
+  }
+
+  const { data: sessions, error: sessionError } = await supabase
+    .from("photo_sessions")
+    .select("id, status")
+    .eq("treatment_id", treatmentId);
+
+  if (sessionError) {
+    return { status: "error", message: "The treatment could not be removed." };
+  }
+
+  const sessionIds = (sessions ?? []).map((session) => session.id);
+  const { count: photographCount, error: photographError } = sessionIds.length
+    ? await supabase
+        .from("photos")
+        .select("id", { count: "exact", head: true })
+        .in("session_id", sessionIds)
+    : { count: 0, error: null };
+
+  if (photographError) {
+    return { status: "error", message: "The treatment could not be removed." };
+  }
+
+  const hasSavedSession = (sessions ?? []).some((session) => session.status !== "draft");
+  if (hasSavedSession || (photographCount ?? 0) > 0) {
+    return {
+      status: "error",
+      message: "This treatment has saved photographs, so it stays on the chart.",
+    };
+  }
+
+  const { error: reminderError } = await followUpReminders(supabase).delete().eq("treatment_id", treatmentId);
+  if (reminderError) {
+    return { status: "error", message: "The treatment could not be removed." };
+  }
+
+  if ((sessions ?? []).length > 0) {
+    const { error: draftError } = await supabase
+      .from("photo_sessions")
+      .delete()
+      .eq("treatment_id", treatmentId)
+      .eq("status", "draft");
+    if (draftError) {
+      return { status: "error", message: "The treatment could not be removed." };
+    }
+  }
+
+  const { data: removed, error } = await supabase
+    .from("treatments")
+    .delete()
+    .eq("id", treatmentId)
+    .eq("patient_id", patientId)
+    .select("id");
+
+  if (error || !removed?.length) {
+    return { status: "error", message: "The treatment could not be removed." };
+  }
+
+  revalidatePath("/home");
+  revalidatePath("/capture");
+  revalidatePath(`/patients/${patientId}`);
+  revalidatePath(`/patients/${patientId}/treatments/${treatmentId}`);
+  redirect(destination === "capture" ? "/capture" : `/patients/${patientId}`);
+}
+
 async function protocolForClinic(organizationId: string, code: string | undefined) {
   const selected = code === undefined ? "FACE_STANDARD" : code;
   if (!selected) {
