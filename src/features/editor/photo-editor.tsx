@@ -12,7 +12,7 @@ import {
 } from "@/features/editor/actions";
 import { renderEditBlob } from "@/features/editor/export-image";
 import { BackgroundTool } from "@/features/editor/background-tool";
-import type { RenderBackgroundResult } from "@/features/editor/background-renderer";
+import { createPreviewBlob, type RenderBackgroundResult } from "@/features/editor/background-renderer";
 import { commitHistory, createHistory, redoHistory, undoHistory, type History } from "@/features/editor/history";
 import { moveCrop, pinchView, resizeCrop, resizeMask } from "@/features/editor/gestures";
 import { cropForAspect } from "@/features/editor/layout";
@@ -82,6 +82,8 @@ export function PhotoEditor({
   const pinch = useRef<{ distance: number; view: EditDocument["view"]; midX: number; midY: number; origin: EditDocument } | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
+  const [decoded, setDecoded] = useState<{ src: string; image: HTMLImageElement } | null>(null);
+  const decodedPhoto = decoded?.src === signedUrl ? decoded.image : null;
   const [history, setHistory] = useState<History<EditDocument>>(() => createHistory(initialEdit ?? emptyEdit()));
   const [saved, setSaved] = useState(JSON.stringify(initialEdit ?? emptyEdit()));
   const [revisionId, setRevisionId] = useState(initialRevisionId);
@@ -94,7 +96,10 @@ export function PhotoEditor({
   const [segmentationOn, setSegmentationOn] = useState(false);
   const [segmentationNote, setSegmentationNote] = useState("");
   const [backgroundPreview, setBackgroundPreview] = useState<RenderBackgroundResult | null>(null);
-  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [cutoutUrl, setCutoutUrl] = useState<string | null>(null);
+  const cutoutUrlRef = useRef<string | null>(null);
+  const cutoutRef = useRef<HTMLImageElement>(null);
+  const photoUrlRef = useRef("");
   const framing = suggestFraming(face);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -104,10 +109,33 @@ export function PhotoEditor({
   useEffect(() => {
     let active = true;
     fetch(signedUrl)
-      .then((response) => response.blob())
-      .then((blob) => createImageBitmap(blob))
-      .then((next) => {
-        if (active) setBitmap(next);
+      .then((response) => {
+        if (!response.ok) throw new Error("load");
+        return response.blob();
+      })
+      .then(async (blob) => {
+        const next = await createImageBitmap(blob);
+        const url = URL.createObjectURL(blob);
+        const image = new Image();
+        image.src = url;
+        try {
+          await image.decode();
+        } catch {
+          URL.revokeObjectURL(url);
+          if (active) setBitmap(next);
+          else next.close();
+          return;
+        }
+        if (!active) {
+          next.close();
+          URL.revokeObjectURL(url);
+          return;
+        }
+        const previous = photoUrlRef.current;
+        photoUrlRef.current = url;
+        if (previous) URL.revokeObjectURL(previous);
+        setBitmap(next);
+        setDecoded({ src: signedUrl, image });
       })
       .catch(() => {
         if (active) setError("The photograph could not be loaded.");
@@ -116,6 +144,13 @@ export function PhotoEditor({
       active = false;
     };
   }, [signedUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+      if (cutoutUrlRef.current) URL.revokeObjectURL(cutoutUrlRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -174,7 +209,13 @@ export function PhotoEditor({
     try {
       const currentRevision = dirty || !revisionId ? await save() : revisionId;
       if (!currentRevision) return;
-      const rendered = await renderEditBlob(exportSource(bitmap, edit, backgroundPreview), edit, mimeType);
+      const presentation = await cutoutSource(bitmap, edit, backgroundPreview, cutoutUrl);
+      let rendered: Awaited<ReturnType<typeof renderEditBlob>>;
+      try {
+        rendered = await renderEditBlob(presentation.source, edit, mimeType);
+      } finally {
+        presentation.release();
+      }
       const url = URL.createObjectURL(rendered.blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -218,13 +259,28 @@ export function PhotoEditor({
     }
   }
 
+  const publishCutout = useCallback((next: string | null) => {
+    const previous = cutoutUrlRef.current;
+    if (previous && previous !== next) URL.revokeObjectURL(previous);
+    cutoutUrlRef.current = next;
+    setCutoutUrl(next);
+  }, []);
+
   useEffect(() => {
-    const canvas = previewCanvasRef.current;
-    if (!canvas || !backgroundPreview || showOriginal) return;
-    canvas.width = backgroundPreview.width;
-    canvas.height = backgroundPreview.height;
-    canvas.getContext("2d")?.putImageData(backgroundPreview.imageData, 0, 0);
-  }, [backgroundPreview, showOriginal]);
+    if (!backgroundPreview) return;
+    let cancelled = false;
+    void createPreviewBlob(backgroundPreview).then((blob) => {
+      if (cancelled) return;
+      if (!blob) {
+        setError("The background preview could not be shown on this device.");
+        return;
+      }
+      publishCutout(URL.createObjectURL(blob));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [backgroundPreview, publishCutout]);
 
   const reportActivity = useCallback((next: { label: string; progress: number } | null) => {
     setActivity((current) => {
@@ -328,7 +384,7 @@ export function PhotoEditor({
     window.addEventListener("pointerup", up);
   }
 
-  const showBackground = Boolean(backgroundPreview && edit.backgroundRemoval.enabled && !showOriginal);
+  const showCutout = Boolean(backgroundPreview && cutoutUrl && edit.backgroundRemoval.enabled && !showOriginal);
   const stageBackground = edit.canvas.background === "original" ? "#E6E6E6" : edit.canvas.background;
   const display = showOriginal ? emptyEdit() : edit;
   const canDownload = Boolean(bitmap) && !dirty && Boolean(revisionId) && !busy;
@@ -385,23 +441,29 @@ export function PhotoEditor({
             <div className="relative mx-auto h-full w-full">
               {/* The photograph is loaded into a bitmap for export. This element is the editing surface. */}
               {/* The editing surface uses the signed original. next/image would resize it and hide the element used for pointer mapping. */}
+              {/* A canvas preview stays blank on mobile Safari, so the cutout is shown with the same image element as the photograph. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 ref={imageRef}
                 src={signedUrl}
                 alt={angleName}
-                className={`mx-auto block h-full max-h-full w-full object-contain ${showBackground ? "hidden" : ""}`}
+                className={`mx-auto block h-full max-h-full w-full object-contain ${showCutout ? "hidden" : ""}`}
                 draggable={false}
               />
-              {showBackground ? null : (
+              {cutoutUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  ref={cutoutRef}
+                  src={cutoutUrl}
+                  alt={`${angleName} with the selected background`}
+                  className={`mx-auto block h-full max-h-full w-full object-contain ${showCutout ? "" : "hidden"}`}
+                  draggable={false}
+                />
+              ) : null}
+              {showCutout ? null : (
                 <CropFrame crop={display.crop} imageRef={imageRef} interactive={tool === "crop"} onDrag={startCropDrag} />
               )}
             </div>
-            <canvas
-              ref={previewCanvasRef}
-              aria-label={`${angleName} with the selected background`}
-              className={`mx-auto h-full max-h-full w-full object-contain ${showBackground ? "" : "hidden"}`}
-            />
             <div className="pointer-events-none absolute inset-0">
               {display.privacyMasks.map((mask) => (
                 <div
@@ -429,7 +491,7 @@ export function PhotoEditor({
                       const origin = mask;
                       const before = edit;
                       const move = (next: PointerEvent) => {
-                        const bounds = (showBackground ? previewCanvasRef.current : imageRef.current)?.getBoundingClientRect();
+                        const bounds = (showCutout ? cutoutRef.current : imageRef.current)?.getBoundingClientRect();
                         if (!bounds) return;
                         changeMask(
                           origin.id,
@@ -457,7 +519,7 @@ export function PhotoEditor({
                       className="pointer-events-auto absolute -right-3 -bottom-3 z-10 size-11 rounded-full border-2 border-primary bg-card"
                       onPointerDown={(event) => {
                         event.stopPropagation();
-                        const bounds = (showBackground ? previewCanvasRef.current : imageRef.current)?.getBoundingClientRect();
+                        const bounds = (showCutout ? cutoutRef.current : imageRef.current)?.getBoundingClientRect();
                         if (!bounds) return;
                         const origin = mask;
                         const before = edit;
@@ -615,6 +677,8 @@ export function PhotoEditor({
                   enabled={edit.backgroundRemoval.enabled}
                   edit={edit.backgroundRemoval}
                   bitmap={bitmap}
+                  decodedPhoto={decodedPhoto}
+                  onReadError={setError}
                   onChange={(next) =>
                     patch((current) => ({
                       ...current,
@@ -702,19 +766,31 @@ export function PhotoEditor({
   }
 }
 
-function exportSource(
+async function cutoutSource(
   bitmap: ImageBitmap,
   edit: EditDocument,
   preview: RenderBackgroundResult | null,
-): CanvasImageSource & { width: number; height: number } {
-  if (!edit.backgroundRemoval.enabled || !preview) return bitmap;
-  const canvas = document.createElement("canvas");
-  canvas.width = preview.width;
-  canvas.height = preview.height;
-  const context = canvas.getContext("2d");
-  if (!context) return bitmap;
-  context.putImageData(preview.imageData, 0, 0);
-  return canvas;
+  cutoutUrl: string | null,
+): Promise<{ source: CanvasImageSource & { width: number; height: number }; release: () => void }> {
+  if (!edit.backgroundRemoval.enabled || !preview) return { source: bitmap, release: () => {} };
+  let url = cutoutUrl;
+  let release = () => {};
+  if (!url) {
+    const blob = await createPreviewBlob(preview);
+    if (!blob) return { source: bitmap, release };
+    url = URL.createObjectURL(blob);
+    const owned = url;
+    release = () => URL.revokeObjectURL(owned);
+  }
+  const image = new Image();
+  image.src = url;
+  try {
+    await image.decode();
+  } catch {
+    release();
+    return { source: bitmap, release: () => {} };
+  }
+  return { source: image, release };
 }
 
 function fineRotation(rotation: number) {

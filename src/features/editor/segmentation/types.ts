@@ -44,7 +44,8 @@ export interface SegmentationAdapter {
   loadModel(onProgress?: (progress: number) => void): Promise<void>;
   segment(
     image: ImageBitmap,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    photo?: CanvasImageSource | null,
   ): Promise<SegmentationResult>;
   unloadModel(): void;
   isLoaded(): boolean;

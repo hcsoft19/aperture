@@ -37,7 +37,7 @@ export type CutoutPixels = {
 
 export type CutoutSession = {
   version: string;
-  remove: (canvas: OffscreenCanvas) => Promise<CutoutPixels>;
+  remove: (canvas: HTMLCanvasElement | OffscreenCanvas) => Promise<CutoutPixels>;
   dispose: () => void;
 };
 
