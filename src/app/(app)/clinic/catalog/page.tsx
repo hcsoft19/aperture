@@ -45,9 +45,8 @@ async function ClinicCatalogContent() {
         <p className="eyebrow mt-4 mb-3 text-primary">Clinic library</p>
         <h1 className="editorial-title text-3xl sm:text-5xl">Treatment lists</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
-          Add, rename, or remove the choices for treatment, category, procedure,
-          product, and body area. A removed value stays on treatments that already
-          use it and disappears from new ones.
+          Choose a list, then add or rename a value beside its name. A removed
+          value stays on treatments that already use it and disappears from new ones.
         </p>
         {canManage ? null : (
           <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
