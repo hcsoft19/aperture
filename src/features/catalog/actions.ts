@@ -145,7 +145,7 @@ export async function createCatalogOption(
     return { status: "error", message: "The option could not be saved." };
   }
 
-  revalidatePath("/settings/catalog");
+  revalidatePath("/clinic/catalog");
 
   return {
     status: "success",
@@ -222,7 +222,7 @@ export async function updateCatalogOption(
     return { status: "error", message: "The option could not be saved." };
   }
 
-  revalidatePath("/settings/catalog");
+  revalidatePath("/clinic/catalog");
 }
 
 export async function deactivateCatalogOption(

@@ -63,6 +63,7 @@ async function Content() {
         <a href="#public-gallery" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Public gallery</a>
         <a href="/clinic/queue" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Queue</a>
         <a href="/clinic/templates" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Treatments</a>
+        <a href="/clinic/catalog" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Lists</a>
         <a href="/clinic/reminders" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Reminders</a>
         <a href="/clinic/reports" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Reports</a>
         <a href="/clinic/team" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Team</a>

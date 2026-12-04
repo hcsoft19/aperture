@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -97,6 +98,12 @@ export function TreatmentForm({
           {message}
         </p>
       ) : null}
+      <p className="text-base leading-7 text-muted-foreground">
+        <Link href="/clinic/catalog" className="font-medium text-primary underline">
+          Manage clinic lists
+        </Link>{" "}
+        to add, rename, or remove a treatment, category, procedure, product, or body area.
+      </p>
       <CatalogCombobox
         type="treatment_name"
         label="Treatment"
