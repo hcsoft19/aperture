@@ -2,6 +2,7 @@ import "server-only";
 
 import { getVerifiedUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { galleryAlignment, type GalleryResult } from "@/features/gallery/models";
 
 export type CaptureAngle = {
   id: string;
@@ -62,15 +63,10 @@ export type CaptureSessionView = {
   references: CapturePhoto[];
   guidanceEnabled: boolean;
   canManageGuidance: boolean;
-  comparisons: {
+  comparisons: ({
     beforeId: string;
     afterId: string;
-    x: number;
-    y: number;
-    rotation: number;
-    scale: number;
-    aligned: boolean;
-  }[];
+  } & GalleryResult["alignment"])[];
 };
 
 const CONSENT_PURPOSE = "Clinical photography";
@@ -262,10 +258,21 @@ async function assemble(
     data.session_type === "follow_up"
       ? await baselineReferences(supabase, data.treatment_id, data.id)
       : [];
-  const previewUrls = await signedUrls(supabase, [
-    ...uploaded.map((photo) => photo.storage_path),
-    ...references.map((photo) => photo.storage_path),
+  const [previewUrls, editedPaths] = await Promise.all([
+    signedUrls(supabase, [
+      ...uploaded.map((photo) => photo.storage_path),
+      ...references.map((photo) => photo.storage_path),
+    ]),
+    latestDerivativePaths(supabase, [
+      ...uploaded.map((photo) => photo.id),
+      ...references.map((photo) => photo.id),
+    ]),
   ]);
+  const editedUrls = await signedUrls(supabase, [...editedPaths.values()], "photo-derivatives");
+  const previewFor = (photo: { id: string; storage_path: string }) => {
+    const editedPath = editedPaths.get(photo.id);
+    return (editedPath ? editedUrls.get(editedPath) : undefined) ?? previewUrls.get(photo.storage_path) ?? null;
+  };
   const photoIds = uploaded.map((photo) => photo.id);
   const { data: saved } = photoIds.length
     ? await supabase
@@ -274,29 +281,11 @@ async function assemble(
         .in("after_photo_id", photoIds)
         .order("created_at", { ascending: false })
     : { data: [] };
-  const comparisons = (saved ?? []).flatMap((item) => {
-    const value = item.alignment;
-    if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-    const { x, y, rotation, scale, aligned } = value;
-    if (
-      typeof x !== "number" ||
-      typeof y !== "number" ||
-      typeof rotation !== "number" ||
-      typeof scale !== "number"
-    )
-      return [];
-    return [
-      {
-        beforeId: item.before_photo_id,
-        afterId: item.after_photo_id,
-        x,
-        y,
-        rotation,
-        scale,
-        aligned: aligned === true,
-      },
-    ];
-  });
+  const comparisons = (saved ?? []).flatMap((item) =>
+    item.before_photo_id && item.after_photo_id
+      ? [{ beforeId: item.before_photo_id, afterId: item.after_photo_id, ...galleryAlignment(item.alignment) }]
+      : [],
+  );
   const quality = await loadCaptureQuality(
     supabase,
     organizationId,
@@ -317,13 +306,13 @@ async function assemble(
     photos: uploaded.map((photo) => ({
       id: photo.id,
       angleId: photo.angle_id,
-      previewUrl: previewUrls.get(photo.storage_path) ?? null,
+      previewUrl: previewFor(photo),
       quality: quality.byPhoto.get(photo.id) ?? null,
     })),
     references: references.map((photo) => ({
       id: photo.id,
       angleId: photo.angle_id,
-      previewUrl: previewUrls.get(photo.storage_path) ?? null,
+      previewUrl: previewFor(photo),
       capturedAt: photo.captured_at,
       quality: quality.byPhoto.get(photo.id) ?? null,
     })),
@@ -414,6 +403,7 @@ async function baselineReferences(
 async function signedUrls(
   supabase: Awaited<ReturnType<typeof createClient>>,
   paths: string[],
+  bucket: "clinical-photos" | "photo-derivatives" = "clinical-photos",
 ) {
   const unique = [...new Set(paths)];
   const urls = new Map<string, string>();
@@ -421,7 +411,7 @@ async function signedUrls(
   await Promise.all(
     unique.map(async (path) => {
       const { data } = await supabase.storage
-        .from("clinical-photos")
+        .from(bucket)
         .createSignedUrl(path, 180);
       if (data?.signedUrl) {
         urls.set(path, data.signedUrl);
@@ -430,6 +420,23 @@ async function signedUrls(
   );
 
   return urls;
+}
+
+async function latestDerivativePaths(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  photoIds: string[],
+) {
+  const latest = new Map<string, string>();
+  if (!photoIds.length) return latest;
+  const { data } = await supabase
+    .from("photo_derivatives")
+    .select("photo_id, storage_path, created_at")
+    .in("photo_id", photoIds)
+    .order("created_at", { ascending: false });
+  for (const row of data ?? []) {
+    if (!latest.has(row.photo_id)) latest.set(row.photo_id, row.storage_path);
+  }
+  return latest;
 }
 
 function one<T>(value: T | T[] | null): T | null {

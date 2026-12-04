@@ -88,6 +88,8 @@ export async function saveRevisionAction(input: z.infer<typeof saveSchema>) {
     },
   });
   revalidatePath("/patients", "layout");
+  revalidatePath("/home");
+  revalidatePath("/capture", "layout");
   return { ok: true as const, message: "Edit saved. The original photograph is unchanged.", revisionId: data.id, revisionNumber: data.revision_number };
 }
 
@@ -173,5 +175,7 @@ export async function finalizeDerivativeAction(input: z.infer<typeof finalizeSch
     },
   });
   revalidatePath("/patients", "layout");
+  revalidatePath("/home");
+  revalidatePath("/capture", "layout");
   return { ok: true as const, message: "Edit saved. The treatment shows this photograph. The original is unchanged." };
 }

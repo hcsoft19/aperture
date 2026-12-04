@@ -26,6 +26,7 @@ import { loadGalleryPage } from "./actions";
 import {
   defaultGalleryFilters,
   galleryFiltersSchema,
+  galleryPhotoTransform,
   emptyGalleryFacets,
   genderOptions,
   type GalleryFacets,
@@ -543,7 +544,7 @@ function ResultCard({
       <div className="relative">
         {result.entryKind === "session" ? (
           <div className="relative aspect-[3/4] bg-muted">
-            <PreviewPhoto resultId={result.id} side="before" alt={result.angleName} />
+            <PreviewPhoto resultId={result.id} side="before" alt={result.angleName} transform={galleryPhotoTransform(result.alignment, "before")} />
           </div>
         ) : result.isPlate ? (
           <div className="relative aspect-[3/2] overflow-hidden bg-muted">
@@ -551,18 +552,19 @@ function ResultCard({
               resultId={result.id}
               side="before"
               alt={`Published before-and-after reference: ${result.treatmentName}`}
+              transform={galleryPhotoTransform(result.alignment, "before")}
             />
           </div>
         ) : (
           <div className="relative grid grid-cols-2 gap-px bg-border">
-            {[
-              { label: "Before", side: "before" },
-              { label: "After", side: "after" },
-            ].map((photo) => (
-              <div key={photo.label} className="relative aspect-[3/4] overflow-hidden bg-muted">
-                <PreviewPhoto resultId={result.id} side={photo.side} alt={`${photo.label}: ${result.angleName}`} />
+            {([
+              ["Before", "before"],
+              ["After", "after"],
+            ] as const).map(([label, side]) => (
+              <div key={label} className="relative aspect-[3/4] overflow-hidden bg-muted">
+                <PreviewPhoto resultId={result.id} side={side} alt={`${label}: ${result.angleName}`} transform={galleryPhotoTransform(result.alignment, side)} />
                 <span className="absolute top-3 left-3 rounded-md bg-card/95 px-2.5 py-1 text-sm font-medium">
-                  {photo.label}
+                  {label}
                 </span>
               </div>
             ))}
@@ -587,10 +589,12 @@ function PreviewPhoto({
   resultId,
   side,
   alt,
+  transform,
 }: {
   resultId: string;
   side: string;
   alt: string;
+  transform: string;
 }) {
   const [failed, setFailed] = useState(false);
   return failed ? (
@@ -606,6 +610,7 @@ function PreviewPhoto({
       sizes="(min-width: 1024px) 360px, 90vw"
       loading="lazy"
       className="object-contain"
+      style={{ transform }}
       onError={() => setFailed(true)}
     />
   );

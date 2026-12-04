@@ -167,6 +167,14 @@ export function galleryAlignment(value: unknown): GalleryResult["alignment"] {
   const parsed = alignmentSchema.safeParse(value);
   return parsed.success ? parsed.data : alignmentFallback;
 }
+export function galleryPhotoTransform(
+  alignment: GalleryResult["alignment"],
+  side: "before" | "after",
+) {
+  if (side === "before") return `scale(${Number(alignment.beforeZoom.toFixed(4))})`;
+  const scale = Number((alignment.scale * alignment.afterZoom).toFixed(4));
+  return `translate(${alignment.x}%, ${alignment.y}%) rotate(${alignment.rotation}deg) scale(${scale})`;
+}
 export function galleryDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())

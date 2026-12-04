@@ -25,16 +25,29 @@ export async function GET(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("clinic_gallery_entries")
-      .select("before_path,after_path")
+      .select("before_path,after_path,before_photo_id,after_photo_id")
       .eq("id", resultId)
       .eq("organization_id", workspace.activeMembership.organizationId)
       .maybeSingle();
     const path = side === "before" ? data?.before_path : data?.after_path;
+    const photoId = side === "before" ? data?.before_photo_id : data?.after_photo_id;
     if (error || !path)
       return new Response("Not available", { status: 404, headers });
-    const original = await supabase.storage
-      .from("clinical-photos")
-      .download(path);
+    const edited = photoId
+      ? await supabase
+          .from("photo_derivatives")
+          .select("storage_path")
+          .eq("photo_id", photoId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : { data: null };
+    const editedFile = edited.data?.storage_path
+      ? await supabase.storage.from("photo-derivatives").download(edited.data.storage_path)
+      : null;
+    const original = editedFile?.data
+      ? editedFile
+      : await supabase.storage.from("clinical-photos").download(path);
     if (original.error || !original.data)
       return new Response("Preview unavailable", { status: 503, headers });
     const thumbnail = await sharp(

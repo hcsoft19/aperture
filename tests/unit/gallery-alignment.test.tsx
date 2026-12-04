@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { galleryAlignment, type GalleryResult } from "@/features/gallery/models";
+import { galleryAlignment, galleryPhotoTransform, type GalleryResult } from "@/features/gallery/models";
 import { ResultView } from "@/features/gallery/result-view";
 
 vi.mock("next/image", () => ({
@@ -95,6 +95,11 @@ describe("gallery alignment", () => {
       beforeZoom: 1,
       afterZoom: 1,
     });
+  });
+
+  it("uses the saved zoom and alignment for a home card", () => {
+    expect(galleryPhotoTransform(saved, "before")).toBe(beforeTransform);
+    expect(galleryPhotoTransform(saved, "after")).toBe(afterTransform);
   });
 
   it("drops an alignment whose offset is outside the saved range", () => {

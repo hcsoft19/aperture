@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Columns2, Layers2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { galleryDate, genderLabel, type GalleryResult } from "./models";
+import { galleryDate, galleryPhotoTransform, genderLabel, type GalleryResult } from "./models";
 
 export function ResultView({ result }: { result: GalleryResult }) {
   const [mode, setMode] = useState<"pair" | "slider" | "stack">(() =>
@@ -13,8 +13,8 @@ export function ResultView({ result }: { result: GalleryResult }) {
   );
   const [split, setSplit] = useState(50);
   const treatmentUrl = `/patients/${result.patientId}/treatments/${result.treatmentId}`;
-  const beforeTransform = `scale(${result.alignment.beforeZoom})`;
-  const afterTransform = `translate(${result.alignment.x}%, ${result.alignment.y}%) rotate(${result.alignment.rotation}deg) scale(${result.alignment.scale * result.alignment.afterZoom})`;
+  const beforeTransform = galleryPhotoTransform(result.alignment, "before");
+  const afterTransform = galleryPhotoTransform(result.alignment, "after");
   return (
     <div className="grid gap-7 lg:grid-cols-[1.5fr_1fr]">
       <div className="min-w-0">
