@@ -58,9 +58,9 @@ export function ResultDialog({
         onClose();
       }}
       aria-labelledby="result-dialog-title"
-      className="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%_-_24px)] max-w-6xl overflow-y-auto rounded-2xl border border-border bg-card p-5 text-foreground shadow-2xl backdrop:bg-black/50 sm:p-8"
+      className="fixed inset-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-y-auto rounded-none border-0 bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl backdrop:bg-black/50 sm:inset-0 sm:m-auto sm:h-auto sm:max-h-[92dvh] sm:w-[calc(100%_-_24px)] sm:max-w-6xl sm:rounded-2xl sm:border sm:border-border sm:p-8"
     >
-      <header className="mb-6 flex items-start justify-between gap-5">
+      <header className="sticky top-0 z-10 -mx-4 mb-6 flex items-start justify-between gap-3 border-b border-border bg-card px-4 py-3 sm:static sm:mx-0 sm:mb-6 sm:border-0 sm:bg-transparent sm:p-0">
         <div>
           <p className="eyebrow mb-2 text-primary">A closer look</p>
           <h2

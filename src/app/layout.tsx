@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/brand";
@@ -9,6 +9,13 @@ const figtree = Figtree({
   subsets: ["latin"],
   variable: "--font-figtree",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#703e50",
+};
 
 export const metadata: Metadata = {
   title: {

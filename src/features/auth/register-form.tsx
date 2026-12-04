@@ -82,12 +82,12 @@ export function RegisterForm() {
         registration={form.register("confirmPassword")}
       />
 
-      <p className="text-sm leading-6 text-muted-foreground">
+      <p className="text-base leading-7 text-muted-foreground">
         This creates a sign-in only. You name the clinic on the next screen.
         Do not use a real patient record here.
       </p>
 
-      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+      <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? "Creating account…" : "Create account"}
       </Button>
     </form>

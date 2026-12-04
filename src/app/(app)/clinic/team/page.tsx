@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
 import { getWorkspace } from "@/features/access/workspace";
 import { teamMount } from "@/features/collaboration/mount";
 import { listClinicMembers } from "@/features/collaboration/queries";
@@ -50,7 +51,8 @@ async function TeamContent() {
   return (
     <section className="flex max-w-2xl flex-col gap-6" aria-labelledby="clinic-team-heading">
       <div>
-        <h1 id="clinic-team-heading" className="text-2xl font-semibold tracking-tight">
+        <BackLink href="/clinic">Clinic</BackLink>
+        <h1 id="clinic-team-heading" className="mt-2 text-2xl font-semibold tracking-tight">
           {teamMount.label}
         </h1>
         <p className="mt-2 text-base leading-7 text-muted-foreground">

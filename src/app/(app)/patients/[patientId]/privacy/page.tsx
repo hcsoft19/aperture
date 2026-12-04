@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { Suspense } from "react";
+
+import { BackLink } from "@/components/layout/back-link";
 
 import { getWorkspace } from "@/features/access/workspace";
 import { staffChartContext } from "@/features/patients/access";
@@ -46,9 +47,7 @@ async function Content({ params }: PrivacyPageProps) {
 
   return (
     <section className="flex max-w-xl flex-col gap-4">
-      <Link href={`/patients/${patient.id}`} className="text-base font-medium text-primary">
-        Chart
-      </Link>
+      <BackLink href={`/patients/${patient.id}`}>Chart</BackLink>
       <h1 className="text-3xl">Privacy request</h1>
       <p className="text-base">
         {patient.firstName} {patient.lastName}

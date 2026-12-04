@@ -53,12 +53,12 @@ export function ResetPasswordForm() {
       <div className="flex justify-end">
         <Link
           href="/forgot-password"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center text-base font-medium text-primary underline-offset-4 hover:underline"
         >
           Forgot password?
         </Link>
       </div>
-      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+      <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? "Saving…" : "Update password"}
       </Button>
     </form>

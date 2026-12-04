@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { RecordLink } from "@/components/layout/record-link";
 import { ClinicGallery } from "@/features/gallery/gallery";
 import {
   getGalleryFacets,
@@ -65,15 +65,11 @@ async function WorkspaceHome() {
         <ul className="flex flex-col gap-3">
           {workspace.patientLinks.map((link) => (
             <li key={link.patientId}>
-              <Link
+              <RecordLink
                 href="/treatments"
-                className="flex min-h-11 flex-col justify-center rounded-xl bg-card p-4 ring-1 ring-foreground/10"
-              >
-                <span className="font-medium">{link.organizationName}</span>
-                <span className="text-sm text-muted-foreground">
-                  {link.firstName} {link.lastName}
-                </span>
-              </Link>
+                title={link.organizationName}
+                detail={`${link.firstName} ${link.lastName}`}
+              />
             </li>
           ))}
         </ul>

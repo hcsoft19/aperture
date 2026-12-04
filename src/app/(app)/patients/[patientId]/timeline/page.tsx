@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
 import { getWorkspace } from "@/features/access/workspace";
 import { loadPatientTimeline } from "@/features/patient-timeline/load";
 import { timelineMount } from "@/features/patient-timeline/mount";
@@ -95,12 +96,9 @@ async function PatientTimelineContent({ params }: TimelinePageProps) {
   return (
     <section className="flex max-w-2xl flex-col gap-6" aria-labelledby="patient-timeline-heading">
       <div>
-        <Link
-          href={`/patients/${patient.id}`}
-          className="inline-flex min-h-11 items-center text-base font-medium text-primary"
-        >
+        <BackLink href={`/patients/${patient.id}`}>
           {patient.firstName} {patient.lastName}
-        </Link>
+        </BackLink>
         <h1 id="patient-timeline-heading" className="mt-2 text-2xl font-semibold tracking-tight">
           {timelineMount.label}
         </h1>

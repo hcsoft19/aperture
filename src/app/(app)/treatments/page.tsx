@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { RecordLink } from "@/components/layout/record-link";
 import { getWorkspace } from "@/features/access/workspace";
 import { listPatientRecords } from "@/features/portal/queries";
 
@@ -50,15 +50,11 @@ async function TreatmentsContent() {
         <ul className="flex flex-col gap-2">
           {records.map((record) => (
             <li key={record.treatmentId}>
-              <Link
+              <RecordLink
                 href={`/treatments/${record.treatmentId}`}
-                className="flex min-h-11 flex-col justify-center rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10"
-              >
-                <span className="font-medium">{record.treatmentName}</span>
-                <span className="text-sm text-muted-foreground">
-                  {record.clinicName} · {record.patientName} · {releasedCounts(record)}
-                </span>
-              </Link>
+                title={record.treatmentName}
+                detail={`${record.clinicName} · ${record.patientName} · ${releasedCounts(record)}`}
+              />
             </li>
           ))}
         </ul>

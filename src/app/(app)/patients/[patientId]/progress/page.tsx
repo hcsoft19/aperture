@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
+
+import { BackLink } from "@/components/layout/back-link";
 
 import { progressGalleryMount } from "@/features/progress-gallery/mount";
 import { ProgressGallery } from "@/features/progress-gallery/progress-gallery";
@@ -57,12 +58,9 @@ async function PatientProgressContent({ params }: ProgressPageProps) {
   return (
     <section className="flex max-w-2xl flex-col gap-6" aria-labelledby="progress-heading">
       <div>
-        <Link
-          href={`/patients/${patient.id}`}
-          className="inline-flex min-h-11 items-center text-base font-medium text-primary"
-        >
+        <BackLink href={`/patients/${patient.id}`}>
           {patient.firstName} {patient.lastName}
-        </Link>
+        </BackLink>
         <h1 id="progress-heading" className="mt-2 text-2xl font-semibold tracking-tight">
           {progressGalleryMount.label}
         </h1>

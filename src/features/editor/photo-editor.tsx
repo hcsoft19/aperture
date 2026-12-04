@@ -335,7 +335,7 @@ export function PhotoEditor({
   const sheetOpen = tool !== "look" || optionsOpen;
 
   return (
-    <section className="fixed inset-x-0 top-20 bottom-16 z-10 flex flex-col gap-3 overflow-hidden bg-background px-3 pt-2 lg:static lg:inset-auto lg:z-auto lg:grid lg:h-auto lg:min-h-[calc(100dvh-8rem)] lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-4 lg:overflow-visible lg:bg-transparent lg:px-0 lg:pt-0">
+    <section className="fixed inset-x-0 top-[calc(4.25rem+env(safe-area-inset-top))] bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-col gap-3 overflow-hidden bg-background px-3 pt-2 lg:static lg:inset-auto lg:z-auto lg:grid lg:h-auto lg:min-h-[calc(100dvh-8rem)] lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-4 lg:overflow-visible lg:bg-transparent lg:px-0 lg:pt-0">
       <div className="flex min-h-0 flex-1 flex-col gap-3">
         <div className="flex items-center gap-2">
           <Link

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
 import { getWorkspace } from "@/features/access/workspace";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { listWorkQueue } from "@/features/work-queue/queries";
@@ -55,10 +56,11 @@ async function ClinicQueueContent() {
   return (
     <section className="flex max-w-2xl flex-col gap-8">
       <header className="rounded-2xl bg-secondary px-5 py-6">
-        <p className="text-base font-medium text-primary">
+        <BackLink href="/clinic">Clinic</BackLink>
+        <p className="mt-3 text-base font-medium text-primary">
           {workspace.activeMembership.organizationName}
         </p>
-        <h1 className="editorial-title mt-2 text-4xl">Work queue</h1>
+        <h1 className="editorial-title mt-2 text-3xl sm:text-4xl">Work queue</h1>
         <p className="mt-3 max-w-prose text-base leading-7 text-foreground">
           Finish drafts, record photography consent, and revisit sessions that
           were just completed.

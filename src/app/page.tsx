@@ -21,7 +21,7 @@ export default function LandingPage() {
   return (
     <div className="aperture-landing">
       <div className="landing-note">A fresh perspective on clinical photography <span aria-hidden="true">↗</span></div>
-      <header className="landing-header landing-container">
+      <header className="landing-header">
         <Link href="/" aria-label="Aperture home" className="landing-brand"><Aperture aria-hidden="true" />{APP_NAME}<span>.</span></Link>
         <nav aria-label="Main" className="landing-nav">
           <a href="#workflow" className="landing-nav-section">How it works</a>

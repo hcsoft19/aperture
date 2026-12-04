@@ -20,7 +20,7 @@ export function ResultView({ result }: { result: GalleryResult }) {
       <div className="min-w-0">
         {!result.isPlate && result.entryKind !== "session" && (
           <div
-            className="mb-4 flex flex-wrap gap-2"
+            className="mb-4 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap"
             role="group"
             aria-label="Comparison view"
           >
@@ -31,6 +31,7 @@ export function ResultView({ result }: { result: GalleryResult }) {
               className={buttonVariants({
                 variant: mode === "pair" ? "secondary" : "ghost",
                 size: "lg",
+                className: "w-full sm:w-auto",
               })}
             >
               <Columns2 aria-hidden="true" />
@@ -43,12 +44,13 @@ export function ResultView({ result }: { result: GalleryResult }) {
               className={buttonVariants({
                 variant: mode === "slider" ? "secondary" : "ghost",
                 size: "lg",
+                className: "w-full sm:w-auto",
               })}
             >
               <Layers2 aria-hidden="true" />
               Compare slider
             </button>
-            <button type="button" aria-pressed={mode === "stack"} onClick={() => setMode("stack")} className={buttonVariants({ variant: mode === "stack" ? "secondary" : "ghost", size: "lg" })}>Stacked</button>
+            <button type="button" aria-pressed={mode === "stack"} onClick={() => setMode("stack")} className={buttonVariants({ variant: mode === "stack" ? "secondary" : "ghost", size: "lg", className: "w-full sm:w-auto" })}>Stacked</button>
           </div>
         )}
         {result.entryKind === "session" && result.before.url ? (

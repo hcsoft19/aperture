@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
 import { getAllCatalogOptions } from "@/features/catalog/queries";
 import { staffChartContext } from "@/features/patients/access";
 import { ChartMessage } from "@/features/patients/chart-message";
@@ -53,12 +53,9 @@ async function EditTreatmentContent({ params }: EditTreatmentPageProps) {
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <Link
-          href={`/patients/${patient.id}/treatments/${treatment.id}`}
-          className="text-sm font-medium text-primary"
-        >
+        <BackLink href={`/patients/${patient.id}/treatments/${treatment.id}`}>
           {treatment.name}
-        </Link>
+        </BackLink>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Edit treatment</h1>
       </div>
       <TreatmentForm

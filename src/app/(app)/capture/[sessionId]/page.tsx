@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
 import { SessionPhotographs } from "@/features/capture/session-photographs";
 import { buttonVariants } from "@/components/ui/button";
 import { CaptureWizard } from "@/features/capture/capture-wizard";
@@ -68,9 +69,7 @@ async function CaptureSessionContent({ params }: CaptureSessionPageProps) {
 
   return (
     <section className="flex flex-col gap-4">
-      <Link href="/capture" className="text-sm font-medium text-primary">
-        Guided capture
-      </Link>
+      <BackLink href="/capture">Guided capture</BackLink>
       {session.status === "completed" ? (
         <>
           <h1 className="text-3xl font-medium">

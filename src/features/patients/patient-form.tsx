@@ -81,7 +81,7 @@ export function PatientForm({
             </option>
           ))}
         </select>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-base text-muted-foreground">
           Record only information supplied by the patient.
         </p>
       </div>
@@ -108,7 +108,7 @@ export function PatientForm({
         error={form.formState.errors.phone?.message}
         registration={form.register("phone")}
       />
-      <Button type="submit" size="lg" className="sticky bottom-24 z-10 w-full lg:static" disabled={form.formState.isSubmitting}>
+      <Button type="submit" size="lg" className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 w-full lg:static" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? pendingLabel : submitLabel}
       </Button>
     </form>

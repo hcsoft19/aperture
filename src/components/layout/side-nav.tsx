@@ -27,10 +27,10 @@ export function SideNav({ kind }: { kind: WorkspaceKind }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-colors",
+              "flex min-h-11 items-center gap-3 rounded-xl border-l-4 px-4 py-3 text-base font-medium transition-colors",
               active
-                ? "bg-accent text-accent-foreground"
-                : "text-foreground hover:bg-muted",
+                ? "border-primary bg-accent text-accent-foreground"
+                : "border-transparent text-foreground hover:bg-muted",
             )}
           >
             <Icon aria-hidden="true" className="size-5" />

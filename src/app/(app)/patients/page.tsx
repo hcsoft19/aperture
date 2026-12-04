@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { RecordLink } from "@/components/layout/record-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,7 +55,7 @@ async function PatientsContent({ searchParams }: PatientsPageProps) {
             </p>
           ) : null}
         </div>
-        <Link href="/patients/new" className={buttonVariants({ size: "lg" })}>
+        <Link href="/patients/new" className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })}>
           New chart
         </Link>
       </div>
@@ -63,39 +64,53 @@ async function PatientsContent({ searchParams }: PatientsPageProps) {
           <Label className="text-base" htmlFor="patient-search">
             Search by name
           </Label>
-          <Input id="patient-search" name="q" defaultValue={query} />
+          <Input
+            id="patient-search"
+            name="q"
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            placeholder="First or last name"
+            defaultValue={query}
+          />
           {templateId ? <input type="hidden" name="template" value={templateId} /> : null}
         </div>
         <ButtonSubmit />
       </form>
       {patients.length === 0 ? (
-        <p className="text-base leading-7 text-muted-foreground">
-          {query.trim() ? "No charts match that search." : "No charts yet."}
-        </p>
+        <div className="rounded-2xl border border-dashed border-border bg-muted/40 px-5 py-10 text-center">
+          <p className="text-base leading-7 text-muted-foreground">
+            {query.trim() ? "No charts match that search." : "No charts yet. A chart stays inside this clinic."}
+          </p>
+          {query.trim() ? null : (
+            <Link href="/patients/new" className={buttonVariants({ size: "lg", className: "mt-4" })}>
+              New chart
+            </Link>
+          )}
+        </div>
       ) : (
         <ul className="flex flex-col gap-2">
-          {patients.map((patient) => (
-            <li key={patient.id}>
-              <Link
-                href={
-                  templateId
-                    ? newTreatmentFromTemplateHref(patient.id, templateId)
-                    : `/patients/${patient.id}`
-                }
-                className="flex min-h-11 flex-col justify-center rounded-xl bg-card px-4 py-3 text-base ring-1 ring-foreground/10"
-              >
-                <span className="font-medium">
-                  {patient.firstName} {patient.lastName}
-                </span>
-                {templateId ? (
-                  <span className="text-base text-muted-foreground">Start a new treatment</span>
-                ) : null}
-                {patient.contactEmail ? (
-                  <span className="text-base text-muted-foreground">{patient.contactEmail}</span>
-                ) : null}
-              </Link>
-            </li>
-          ))}
+          {patients.map((patient) => {
+            const detail = [
+              templateId ? "Start a new treatment" : null,
+              patient.contactEmail,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <li key={patient.id}>
+                <RecordLink
+                  href={
+                    templateId
+                      ? newTreatmentFromTemplateHref(patient.id, templateId)
+                      : `/patients/${patient.id}`
+                  }
+                  title={`${patient.firstName} ${patient.lastName}`}
+                  detail={detail || null}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
@@ -106,7 +121,7 @@ function ButtonSubmit() {
   return (
     <button
       type="submit"
-      className={buttonVariants({ size: "lg", variant: "outline" })}
+      className={buttonVariants({ size: "lg", variant: "outline", className: "w-full sm:w-auto" })}
     >
       Search
     </button>
