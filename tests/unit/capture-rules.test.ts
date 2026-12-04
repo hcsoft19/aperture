@@ -9,6 +9,21 @@ const ANGLE = "10000000-0000-4000-8000-000000000011";
 const HASH = "a".repeat(64);
 
 describe("capture rules", () => {
+  it("stores a photograph with no guideline in the unguided folder", () => {
+    expect(
+      clinicalStoragePath({
+        organizationId: "33333333-3333-4333-8333-333333333333",
+        patientId: "44444444-4444-4444-8444-444444444444",
+        sessionId: SESSION,
+        angleId: "unguided",
+        photoId: "10000000-0000-4000-8000-000000000012",
+        mimeType: "image/jpeg",
+      }),
+    ).toBe(
+      "33333333-3333-4333-8333-333333333333/44444444-4444-4444-8444-444444444444/10000000-0000-4000-8000-000000000010/unguided/10000000-0000-4000-8000-000000000012.jpg",
+    );
+  });
+
   it("stores the original under the clinic, patient, session, and angle", () => {
     expect(
       clinicalStoragePath({
