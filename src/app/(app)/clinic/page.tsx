@@ -58,11 +58,11 @@ async function Content() {
           one shareable page.
         </p>
       </header>
-      <nav aria-label="Clinic settings sections" className="scroll-row border-b border-border pb-4">
+      <nav aria-label="Clinic settings sections" className="flex flex-wrap gap-2 border-b border-border pb-4">
         <a href="#profile" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-base font-medium text-primary-foreground">Profile</a>
         <a href="#public-gallery" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Public gallery</a>
         <a href="/clinic/queue" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Queue</a>
-        <a href="/clinic/templates" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Templates</a>
+        <a href="/clinic/templates" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Treatments</a>
         <a href="/clinic/reminders" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Reminders</a>
         <a href="/clinic/reports" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Reports</a>
         <a href="/clinic/team" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Team</a>

@@ -73,9 +73,14 @@ async function PatientChartContent({ params }: ChartPageProps) {
             {patient.firstName} {patient.lastName}
           </h1>
         </div>
-        <Link href={`/patients/${patient.id}/edit`} className={buttonVariants({ size: "lg", variant: "outline", className: "w-full sm:w-auto" })}>
-          Edit chart
-        </Link>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <Link href={`/patients/${patient.id}/treatments/new`} className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })}>
+            Add treatment
+          </Link>
+          <Link href={`/patients/${patient.id}/edit`} className={buttonVariants({ size: "lg", variant: "outline", className: "w-full sm:w-auto" })}>
+            Edit chart
+          </Link>
+        </div>
       </div>
       {photographsOnChart.length > 0 ? (
         <div className="flex flex-col gap-3">
@@ -114,15 +119,7 @@ async function PatientChartContent({ params }: ChartPageProps) {
         </dl>
       ) : null}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-lg font-semibold">Treatments</h2>
-          <Link
-            href={`/patients/${patient.id}/treatments/new`}
-            className={buttonVariants({ size: "lg", className: "w-full shrink-0 sm:w-auto" })}
-          >
-            Add treatment
-          </Link>
-        </div>
+        <h2 className="text-lg font-semibold">Treatments</h2>
         {treatments.length === 0 ? (
           <p className="text-base leading-7 text-muted-foreground">No treatments yet.</p>
         ) : (
