@@ -53,7 +53,10 @@ it("defaults to follow-up when a baseline already exists, without starting anoth
     />,
   );
   expect(screen.queryByRole("radio", { name: "Follow-up" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Existing case/ })).not.toBeInTheDocument();
   const user = userEvent.setup();
+  await user.click(screen.getByRole("combobox", { name: "Patient" }));
+  await user.click(screen.getByRole("option", { name: "Synthetic" }));
   await user.click(screen.getByRole("button", { name: /Existing case/ }));
   expect(screen.getByRole("radio", { name: "Follow-up" })).toBeChecked();
   await user.click(screen.getByRole("button", { name: /New case/ }));

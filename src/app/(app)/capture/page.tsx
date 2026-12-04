@@ -49,7 +49,7 @@ async function CaptureContent({ searchParams }: CapturePageProps) {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Guided capture</h1>
         <p className="mt-2 max-w-prose text-base leading-7 text-muted-foreground">
-          Find the patient and treatment, or add them here. Each treatment can use a clinic guideline, a shared series, or no guideline.
+          Search for a patient, then choose the treatment. A missing patient or treatment can be added from here.
         </p>
       </div>
       <CaptureSetup

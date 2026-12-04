@@ -1,7 +1,8 @@
 "use client";
 
+import { Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,35 +28,85 @@ export function CaptureSetup({
   patients = [],
   initialTreatmentId,
 }: CaptureSetupProps) {
-  const initial = targets.some(
-    (target) => target.treatmentId === initialTreatmentId,
-  )
-    ? (initialTreatmentId ?? "")
-    : "";
-  const [query, setQuery] = useState("");
-  const [treatmentId, setTreatmentId] = useState(initial);
+  const groups = useMemo(() => groupPatients(targets, patients), [targets, patients]);
+  const initialTarget = targets.find((target) => target.treatmentId === initialTreatmentId) ?? null;
+  const listId = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [patientId, setPatientId] = useState(initialTarget?.patientId ?? "");
+  const [treatmentId, setTreatmentId] = useState(initialTarget?.treatmentId ?? "");
   const [sessionType, setSessionType] = useState<"baseline" | "follow_up">(
-    targets.find((target) => target.treatmentId === initial)?.hasBaseline
-      ? "follow_up"
-      : "baseline",
+    initialTarget?.hasBaseline ? "follow_up" : "baseline",
   );
   const [confirmConsent, setConfirmConsent] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const selected = useMemo(
-    () => targets.find((target) => target.treatmentId === treatmentId) ?? null,
-    [targets, treatmentId],
-  );
-  const groups = useMemo(
-    () => filterGroups(groupPatients(targets, patients), query),
-    [targets, patients, query],
-  );
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const patient = groups.find((group) => group.patientId === patientId) ?? null;
+  const selected = patient?.treatments.find((target) => target.treatmentId === treatmentId) ?? null;
+  const matches = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) {
+      return groups;
+    }
+    return groups.filter((group) => group.patientName.toLowerCase().includes(needle));
+  }, [groups, search]);
 
-  function choose(target: CaptureTarget) {
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    function closeOnOutsideClick(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [open]);
+
+  function choosePatient(group: PatientGroup) {
+    setPatientId(group.patientId);
+    setTreatmentId("");
+    setConfirmConsent(false);
+    setMessage(null);
+    setSearch("");
+    setOpen(false);
+    setHighlightedIndex(-1);
+  }
+
+  function chooseTreatment(target: CaptureTarget) {
     setTreatmentId(target.treatmentId);
     setSessionType(target.hasBaseline ? "follow_up" : "baseline");
     setConfirmConsent(false);
     setMessage(null);
+  }
+
+  function onPatientKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      setOpen(true);
+      event.preventDefault();
+      return;
+    }
+    if (!open) {
+      return;
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setHighlightedIndex((current) => (matches.length === 0 ? -1 : (current + 1) % matches.length));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setHighlightedIndex((current) =>
+        matches.length === 0 ? -1 : (current <= 0 ? matches.length - 1 : current - 1),
+      );
+    } else if (event.key === "Enter" && highlightedIndex >= 0 && matches[highlightedIndex]) {
+      event.preventDefault();
+      choosePatient(matches[highlightedIndex]);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+    }
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -84,17 +135,73 @@ export function CaptureSetup({
           {message}
         </p>
       ) : null}
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="capture-search">Patient or treatment</Label>
-        <Input
-          id="capture-search"
-          type="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          placeholder="Search by name or treatment"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+      <div ref={containerRef} className="relative flex flex-col gap-2">
+        <Label htmlFor="capture-patient">Patient</Label>
+        <div className="relative">
+          <Input
+            id="capture-patient"
+            role="combobox"
+            type="text"
+            enterKeyHint="search"
+            autoComplete="off"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            placeholder="Search patients"
+            className="pr-10"
+            value={open ? search : (patient?.patientName ?? "")}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setOpen(true);
+              setHighlightedIndex(-1);
+            }}
+            onFocus={() => {
+              setSearch("");
+              setOpen(true);
+            }}
+            onKeyDown={onPatientKeyDown}
+          />
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-muted-foreground",
+              open && "rotate-180",
+            )}
+          />
+        </div>
+        {open ? (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label="Patients"
+            className="absolute top-full right-0 left-0 z-50 mt-1 max-h-60 overflow-auto rounded-lg border border-input bg-card shadow-lg"
+          >
+            {matches.length === 0 ? (
+              <li className="px-4 py-3 text-base text-muted-foreground">No patient matches that search.</li>
+            ) : (
+              matches.map((group, index) => (
+                <li key={group.patientId}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={group.patientId === patientId}
+                    className={cn(
+                      "flex min-h-11 w-full items-center gap-2 px-3 text-left text-base",
+                      highlightedIndex === index && "bg-muted",
+                    )}
+                    onMouseEnter={() => setHighlightedIndex(index)}
+                    onClick={() => choosePatient(group)}
+                  >
+                    <span className="flex size-5 items-center justify-center">
+                      {group.patientId === patientId ? <Check aria-hidden="true" className="size-4 text-primary" /> : null}
+                    </span>
+                    {group.patientName}
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        ) : null}
       </div>
       <Link
         href="/patients/new?from=capture"
@@ -102,61 +209,47 @@ export function CaptureSetup({
       >
         New patient
       </Link>
-      {groups.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-muted/40 px-5 py-8">
-          <p className="text-base leading-7 text-muted-foreground">
-            {query.trim()
-              ? "No patient or treatment matches that search."
-              : "Add a patient and a treatment before starting a photography session."}
-          </p>
-        </div>
+      {patient ? (
+        <section className="flex flex-col gap-3" aria-label="Treatments">
+          <h2 className="text-base font-medium">Treatments for {patient.patientName}</h2>
+          {patient.treatments.length === 0 ? (
+            <p className="text-base leading-7 text-muted-foreground">This patient has no treatment yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {patient.treatments.map((target) => {
+                const current = target.treatmentId === treatmentId;
+                return (
+                  <li key={target.treatmentId}>
+                    <button
+                      type="button"
+                      aria-pressed={current}
+                      onClick={() => chooseTreatment(target)}
+                      className={cn(
+                        "flex min-h-14 w-full flex-col items-start justify-center rounded-xl px-4 py-3 text-left text-base ring-1 ring-foreground/10",
+                        current ? "bg-accent ring-primary" : "bg-card",
+                      )}
+                    >
+                      <span className="font-medium">{target.treatmentName}</span>
+                      <span className="text-muted-foreground">
+                        {target.bodyArea} · {target.protocolName}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Link
+            href={`/patients/${patient.patientId}/treatments/new?from=capture`}
+            className={buttonVariants({ size: "lg", variant: "outline", className: "w-full" })}
+          >
+            New treatment
+          </Link>
+        </section>
       ) : (
-        <ul className="flex flex-col gap-3" aria-label="Patients and treatments">
-          {groups.map((group) => (
-            <li key={group.patientId} className="rounded-2xl bg-card p-3 ring-1 ring-foreground/10">
-              <p className="px-1 text-base font-medium">{group.patientName}</p>
-              {group.treatments.length === 0 ? (
-                <p className="mt-1 px-1 text-base leading-6 text-muted-foreground">
-                  This patient has no treatment yet.
-                </p>
-              ) : (
-                <ul className="mt-2 flex flex-col gap-2">
-                  {group.treatments.map((target) => {
-                    const current = target.treatmentId === treatmentId;
-                    return (
-                      <li key={target.treatmentId}>
-                        <button
-                          type="button"
-                          aria-pressed={current}
-                          onClick={() => choose(target)}
-                          className={cn(
-                            "flex min-h-14 w-full flex-col items-start justify-center rounded-xl px-4 py-3 text-left text-base ring-1 ring-foreground/10",
-                            current ? "bg-accent ring-primary" : "bg-background",
-                          )}
-                        >
-                          <span className="font-medium">{target.treatmentName}</span>
-                          <span className="text-muted-foreground">
-                            {target.bodyArea} · {target.protocolName}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              <Link
-                href={`/patients/${group.patientId}/treatments/new?from=capture`}
-                className={buttonVariants({
-                  size: "lg",
-                  variant: "outline",
-                  className: "mt-3 w-full",
-                })}
-              >
-                New treatment for {group.patientName}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="text-base leading-7 text-muted-foreground">
+          Search for a patient, then choose one treatment.
+        </p>
       )}
       {selected ? (
         <>
@@ -211,20 +304,14 @@ export function CaptureSetup({
                 checked={confirmConsent}
                 onChange={(event) => setConfirmConsent(event.target.checked)}
               />
-              <span>
-                The patient agrees to clinical photographs for this treatment.
-              </span>
+              <span>The patient agrees to clinical photographs for this treatment.</span>
             </label>
           ) : null}
           <Button type="submit" size="lg" className="w-full" disabled={pending}>
             {pending ? "Starting…" : "Start session"}
           </Button>
         </>
-      ) : (
-        <p className="text-base leading-7 text-muted-foreground">
-          Choose a treatment to start the session.
-        </p>
-      )}
+      ) : null}
     </form>
   );
 }
@@ -248,22 +335,4 @@ function groupPatients(targets: CaptureTarget[], patients: CapturePatient[]): Pa
     groups.set(target.patientId, group);
   }
   return [...groups.values()];
-}
-
-function filterGroups(groups: PatientGroup[], query: string): PatientGroup[] {
-  const needle = query.trim().toLowerCase();
-  if (!needle) {
-    return groups;
-  }
-  return groups.flatMap((group) => {
-    if (group.patientName.toLowerCase().includes(needle)) {
-      return [group];
-    }
-    const treatments = group.treatments.filter((target) =>
-      `${target.treatmentName} ${target.bodyArea} ${target.protocolName}`
-        .toLowerCase()
-        .includes(needle),
-    );
-    return treatments.length > 0 ? [{ ...group, treatments }] : [];
-  });
 }
