@@ -23,6 +23,8 @@ import {
   treatmentSchema,
   type TreatmentValues,
 } from "@/features/patients/schemas";
+import { GuidelineSelect } from "@/features/guidelines/guideline-select";
+import type { GuidelineChoice } from "@/features/guidelines/model";
 import { parseFollowUpDaysInput } from "@/features/treatment-templates/model";
 
 type CatalogOptions = Record<CatalogOptionType, CatalogOption[]>;
@@ -32,6 +34,7 @@ type TreatmentFormProps = {
   treatmentId?: string;
   defaultValues: TreatmentValues;
   catalogOptions: CatalogOptions;
+  guidelines: GuidelineChoice[];
   submitLabel: string;
   pendingLabel: string;
   plannedFollowUp?: { days: number | null };
@@ -42,6 +45,7 @@ export function TreatmentForm({
   treatmentId,
   defaultValues,
   catalogOptions,
+  guidelines,
   submitLabel,
   pendingLabel,
   plannedFollowUp,
@@ -143,19 +147,15 @@ export function TreatmentForm({
         placeholder="Select or type product..."
       />
       <div className="flex flex-col gap-2">
-        <Label htmlFor="treatment-protocol">Photography protocol</Label>
-        <select
+        <Label htmlFor="treatment-protocol">Photography guideline</Label>
+        <GuidelineSelect
           id="treatment-protocol"
-          className="min-h-11 rounded-lg border border-input bg-card px-3 text-base"
-          {...form.register("protocolCode")}
-        >
-          <option value="FACE_STANDARD">Standard facial views</option>
-          <option value="DENTAL_STANDARD">Dental documentation</option>
-          <option value="BODY_STANDARD">Body documentation</option>
-        </select>
+          choices={guidelines}
+          current={form.watch("protocolCode") ?? ""}
+          registration={form.register("protocolCode")}
+        />
         <p className="text-sm text-muted-foreground">
-          New sessions use this protocol. Existing session records remain
-          unchanged.
+          New sessions use this guideline. Choose no guideline to file photographs that were not taken to a series. Existing session records remain unchanged.
         </p>
       </div>
       <CatalogCombobox

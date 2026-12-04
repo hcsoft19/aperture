@@ -11,7 +11,9 @@ export type FaceSample = {
 
 export type AssessCaptureInput = {
   angleCode: string;
+  pose?: string;
   detector: "face-detector" | "none";
+  detectorVersion?: string;
   face: FaceSample | null;
   sharpness: number | null;
   exposure: number | null;
@@ -82,22 +84,25 @@ export function stabilityScore(current: Uint8Array, previous: Uint8Array | null)
 }
 
 export function assessCapture(input: AssessCaptureInput): CaptureAssessment {
-  const target = ANGLE_TARGET[input.angleCode] ?? ANGLE_TARGET.front;
+  const pose = input.pose ?? input.angleCode;
+  const target = ANGLE_TARGET[pose] ?? ANGLE_TARGET.front;
   const warnings: GuidanceWarning[] = [];
   const face = input.face;
 
-  if (input.detector === "none") {
-    warnings.push("detector_unavailable");
-  } else if (!face) {
-    warnings.push("face_missing");
-  } else {
-    if (face.width < 0.22) {
-      warnings.push("face_too_small");
-    } else if (face.width > 0.62) {
-      warnings.push("face_too_large");
-    }
-    if (Math.abs(face.centerX - target.x) > target.tolerance) {
-      warnings.push(input.angleCode === "front" ? "face_off_center" : "pose_mismatch");
+  if (pose !== "open") {
+    if (input.detector === "none") {
+      warnings.push("detector_unavailable");
+    } else if (!face) {
+      warnings.push("face_missing");
+    } else {
+      if (face.width < 0.22) {
+        warnings.push("face_too_small");
+      } else if (face.width > 0.62) {
+        warnings.push("face_too_large");
+      }
+      if (Math.abs(face.centerX - target.x) > target.tolerance) {
+        warnings.push(pose === "front" ? "face_off_center" : "pose_mismatch");
+      }
     }
   }
 
@@ -130,7 +135,7 @@ export function assessCapture(input: AssessCaptureInput): CaptureAssessment {
   return {
     version: 1,
     detector: input.detector,
-    detectorVersion: input.detector === "none" ? "none" : FACE_DETECTOR_VERSION,
+    detectorVersion: input.detector === "none" ? "none" : (input.detectorVersion ?? FACE_DETECTOR_VERSION),
     status,
     warnings,
     metrics: {

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getWorkspace } from "@/features/access/workspace";
+import { findAssignableGuideline } from "@/features/guidelines/queries";
 import {
   treatmentTemplateSchema,
   type TreatmentTemplate,
@@ -27,7 +28,7 @@ type TreatmentTemplateRow = {
   name: string;
   category: string;
   body_area: string;
-  protocol_code: string;
+  protocol_code: string | null;
   follow_up_days: number | null;
   archived_at: string | null;
   created_by: string;
@@ -39,7 +40,7 @@ type TreatmentTemplateInsert = {
   name: string;
   category: string;
   body_area: string;
-  protocol_code: string;
+  protocol_code: string | null;
   follow_up_days: number | null;
   created_by: string;
 };
@@ -80,7 +81,7 @@ function toTreatmentTemplate(row: TreatmentTemplateRow): TreatmentTemplate {
     name: row.name,
     category: row.category,
     bodyArea: row.body_area,
-    protocolCode: row.protocol_code,
+    protocolCode: row.protocol_code ?? "",
     followUpDays: row.follow_up_days,
     archivedAt: row.archived_at,
   };
@@ -184,13 +185,19 @@ export async function createTreatmentTemplateAction(
   }
 
   const supabase = await createClient();
+  const protocolCode = parsed.data.protocolCode
+    ? await findAssignableGuideline(workspace.activeMembership.organizationId, parsed.data.protocolCode)
+    : null;
+  if (parsed.data.protocolCode && !protocolCode) {
+    return { status: "error", message: "That guideline is not available." };
+  }
   const { data, error } = await treatmentTemplates(supabase)
     .insert({
       organization_id: workspace.activeMembership.organizationId,
       name: parsed.data.name,
       category: parsed.data.category,
       body_area: parsed.data.bodyArea,
-      protocol_code: parsed.data.protocolCode,
+      protocol_code: parsed.data.protocolCode ? parsed.data.protocolCode : null,
       follow_up_days: parsed.data.followUpDays,
       created_by: workspace.user.id,
     })

@@ -22,12 +22,16 @@ export function canFinishSession(input: {
   uploadedCount: number;
   angleCount: number;
   missingReason: string;
+  requiredCount?: number;
+  savedRequiredCount?: number;
 }) {
+  const required = input.requiredCount ?? input.angleCount;
+  const savedRequired = input.savedRequiredCount ?? Math.min(input.uploadedCount, required);
   if (input.uploadedCount < 1) {
     return "Capture at least one photograph before finishing the session.";
   }
 
-  if (input.uploadedCount < input.angleCount && input.missingReason.trim().length < 3) {
+  if (savedRequired < required && input.missingReason.trim().length < 3) {
     return "Explain why some angles are missing.";
   }
 

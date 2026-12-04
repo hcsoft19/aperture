@@ -12,6 +12,7 @@ import {
   finalizePhotoAction,
   finishCaptureAction,
   preparePhotoAction,
+  setSessionGuidelineAction,
 } from "@/features/capture/actions";
 import { assessSource } from "@/features/capture/guidance/sample";
 import type { CaptureAssessment } from "@/features/capture/guidance/schema";
@@ -22,24 +23,48 @@ import type { CaptureSessionView } from "@/features/capture/queries";
 import { reviewSession } from "@/features/photo-intelligence/completeness/review";
 import { SessionReview } from "@/features/photo-intelligence/completeness/session-review";
 import { SetupSuggestions } from "@/features/photo-intelligence/setup-suggestions";
+import { GuidelineSelect } from "@/features/guidelines/guideline-select";
+import type { GuidelineChoice } from "@/features/guidelines/model";
 import { createClient } from "@/lib/supabase/client";
 
-const CHECKS = [
+const FACE_CHECKS = [
   { id: "guide", label: "The face matches the guide." },
   { id: "light", label: "The lighting is even." },
   { id: "expression", label: "The expression is neutral." },
 ] as const;
 
+const OPEN_CHECKS = [
+  { id: "subject", label: "The subject matches this step." },
+  { id: "light", label: "The lighting is even." },
+  { id: "clear", label: "The photograph is clear enough to keep." },
+] as const;
+
+const FREE_CHECKS = [
+  { id: "keep", label: "This is the photograph to keep." },
+] as const;
+
+function checksFor(free: boolean, pose: string) {
+  if (free) {
+    return FREE_CHECKS;
+  }
+  if (pose === "open") {
+    return OPEN_CHECKS;
+  }
+  return FACE_CHECKS;
+}
+
 type CaptureWizardProps = {
   session: CaptureSessionView;
   guidanceEnabled?: boolean;
+  guidelines?: GuidelineChoice[];
 };
 
-export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizardProps) {
+export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [] }: CaptureWizardProps) {
   const router = useRouter();
+  const angles = session.protocol?.angles ?? [];
   const [savedExtra, setSavedExtra] = useState<string[]>([]);
-  const saved = new Set([...session.photos.map((photo) => photo.angleId), ...savedExtra]);
-  const firstOpen = session.protocol.angles.findIndex((angle) => !saved.has(angle.id));
+  const saved = new Set([...session.photos.flatMap((photo) => (photo.angleId ? [photo.angleId] : [])), ...savedExtra]);
+  const firstOpen = angles.findIndex((angle) => !saved.has(angle.id));
   const [angleIndex, setAngleIndex] = useState(firstOpen === -1 ? 0 : firstOpen);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<Blob | null>(null);
@@ -56,7 +81,10 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
   const [showPreviousPhotograph, setShowPreviousPhotograph] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const angle = session.protocol.angles[angleIndex];
+  const free = !session.protocol;
+  const angle = angles[angleIndex];
+  const pose = free ? "open" : (angle?.pose ?? "front");
+  const reviewChecks = checksFor(free, pose);
   const reference = session.references.find((item) => item.angleId === angle?.id) ?? null;
   const alreadySaved = angle ? saved.has(angle.id) : false;
   const locked = session.status !== "draft";
@@ -69,6 +97,7 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
     videoRef,
     enabled: guidanceActive && !locked && !pendingFile && !alreadySaved,
     angleCode: angle?.code ?? "front",
+    pose,
     baseline,
   });
 
@@ -138,13 +167,14 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
     }
     try {
       const bitmap = await createImageBitmap(file);
-      const width = 160;
+      const width = 256;
       const height = Math.max(2, Math.round((bitmap.height / Math.max(bitmap.width, 1)) * width));
       const result = await assessSource({
         source: bitmap,
         width,
         height,
         angleCode: angle?.code ?? "front",
+        pose,
         previous: null,
         baseline,
       });
@@ -201,7 +231,8 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
   }
 
   async function acceptPhotograph() {
-    if (!angle || !pendingFile) {
+    const stepId = free ? null : angle?.id;
+    if (!pendingFile || (!free && !stepId)) {
       return;
     }
     setSaving(true);
@@ -219,7 +250,7 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
 
       const prepared = await preparePhotoAction({
         sessionId: session.id,
-        angleId: angle.id,
+        angleId: stepId ?? null,
         source,
         mimeType: details.mimeType,
         width: details.width,
@@ -266,7 +297,9 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
         }
       }
 
-      setSavedExtra((current) => [...current, angle.id]);
+      if (stepId) {
+        setSavedExtra((current) => [...current, stepId]);
+      }
       resetReview();
       if (note) {
         setMessage(note);
@@ -296,12 +329,19 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
     }
   }
 
-  if (!angle) {
-    return <p className="text-base text-muted-foreground">This protocol has no angles.</p>;
+  if (!free && !angle) {
+    return (
+      <div className="flex flex-col gap-3">
+        <SessionGuidelineBar sessionId={session.id} currentCode="" guidelines={guidelines} />
+        <p className="text-base text-muted-foreground">This guideline has no photographs.</p>
+      </div>
+    );
   }
 
-  const savedPhoto = session.photos.find((photo) => photo.angleId === angle.id) ?? null;
-  const checksComplete = CHECKS.every((item) => checks[item.id]);
+  const savedPhoto = angle ? session.photos.find((photo) => photo.angleId === angle.id) ?? null : null;
+  const checksComplete = reviewChecks.every((item) => checks[item.id]);
+  const requiredCount = angles.filter((item) => item.required).length;
+  const savedRequiredCount = angles.filter((item) => item.required && saved.has(item.id)).length;
 
   return (
     <div className="flex flex-col gap-3">
@@ -309,18 +349,28 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
         <p className="text-base text-muted-foreground">
           {session.patientName} · {session.treatmentName}
         </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{angle.name}</h1>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{free ? "Photographs" : angle?.name}</h1>
         <p className="mt-1 text-base text-muted-foreground">
-          Angle {angleIndex + 1} of {session.protocol.angles.length}
+          {free
+            ? "No guideline. Add the photographs you already have."
+            : `${angle?.required === false ? "Optional · " : ""}Photograph ${angleIndex + 1} of ${angles.length}`}
         </p>
       </div>
+      {!locked ? (
+        <SessionGuidelineBar
+          sessionId={session.id}
+          currentCode={session.protocol?.code ?? ""}
+          guidelines={guidelines}
+        />
+      ) : null}
       {message ? (
         <p className="text-base text-destructive" role="alert">
           {message}
         </p>
       ) : null}
-      <div className="scroll-row" role="group" aria-label="Protocol angles">
-        {session.protocol.angles.map((item, index) => {
+      {free ? null : (
+      <div className="scroll-row" role="group" aria-label="Guideline photographs">
+        {angles.map((item, index) => {
           const done = saved.has(item.id);
           const current = index === angleIndex;
           return (
@@ -341,19 +391,20 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
                     : "inline-flex min-h-11 items-center rounded-full bg-muted px-4 text-base font-medium"
               }
             >
-              {item.name}
+              {item.required ? item.name : `${item.name} · optional`}
             </button>
           );
         })}
       </div>
+      )}
       <div className="relative h-[min(42dvh,440px)] overflow-hidden rounded-2xl bg-black ring-2 ring-primary/50 sm:h-[68dvh]">
         {pendingFile && previewUrl ? (
           // The review image is a local photograph that has not been uploaded yet.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={previewUrl} alt={`Review of ${angle.name}`} className="absolute inset-0 size-full object-contain" />
+          <img src={previewUrl} alt={`Review of ${angle?.name ?? "photograph"}`} className="absolute inset-0 size-full object-contain" />
         ) : savedPhoto?.previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={savedPhoto.previewUrl} alt={angle.name} className="absolute inset-0 size-full object-contain" />
+          <img src={savedPhoto.previewUrl} alt={angle?.name ?? "Saved photograph"} className="absolute inset-0 size-full object-contain" />
         ) : (
           <video ref={videoRef} className="absolute inset-0 size-full object-contain" playsInline muted autoPlay />
         )}
@@ -372,10 +423,12 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
                 className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-45"
               />
             ) : null}
+            {pose === "open" ? null : (
             <div className="pointer-events-none absolute inset-0">
               <div className="absolute top-[8%] left-1/2 h-[84%] w-px -translate-x-1/2 bg-white/80" />
               <div className="absolute top-1/2 left-1/2 h-[68%] w-[52%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-white/80" />
             </div>
+            )}
           </>
         ) : null}
       </div>
@@ -401,6 +454,26 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
           {liveAssessment.instruction}
         </p>
       ) : null}
+      {free && !pendingFile && session.photos.length > 0 ? (
+        <ul className="scroll-row" aria-label="Saved photographs">
+          {session.photos.map((photo, index) => (
+            <li key={photo.id} className="w-24 shrink-0">
+              {photo.previewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={photo.previewUrl}
+                  alt={`Saved photograph ${index + 1}`}
+                  className="h-24 w-24 rounded-xl object-cover ring-1 ring-foreground/10"
+                />
+              ) : (
+                <p className="flex h-24 w-24 items-center justify-center rounded-xl bg-muted text-base">
+                  {index + 1}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {locked || alreadySaved ? (
         <p className="text-base text-muted-foreground">
           {alreadySaved ? "This angle is saved." : "This session is closed."}
@@ -423,7 +496,7 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
               />
             </label>
           ) : null}
-          {CHECKS.map((item) => (
+          {reviewChecks.map((item) => (
             <label key={item.id} className="flex min-h-14 items-center gap-3 rounded-xl bg-card px-4 text-base ring-1 ring-foreground/10">
               <input
                 type="checkbox"
@@ -465,6 +538,7 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
           </label>
         </div>
       )}
+      {free ? null : (
       <div className="grid grid-cols-2 gap-3">
         <Button type="button" size="lg" variant="outline" className="w-full" disabled={angleIndex === 0} onClick={() => { resetReview(); setShowPreviousPhotograph(false); setAngleIndex((current) => current - 1); }}>
           Previous
@@ -474,12 +548,13 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
           size="lg"
           variant="outline"
           className="w-full"
-          disabled={angleIndex >= session.protocol.angles.length - 1}
+          disabled={angleIndex >= angles.length - 1}
           onClick={() => { resetReview(); setShowPreviousPhotograph(false); setAngleIndex((current) => current + 1); }}
         >
-          Next angle
+          Next photograph
         </Button>
       </div>
+      )}
       {!locked ? (
         <form
           className="flex flex-col gap-3"
@@ -491,12 +566,15 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
             <summary className="min-h-11 cursor-pointer text-base font-medium">Session details</summary>
             <div className="mt-3 flex flex-col gap-3">
               <SessionReview
+                unguided={free}
                 review={reviewSession(
-                  session.protocol.angles.map((item) => ({ id: item.id, name: item.name })),
-                  session.photos.map((photo) => ({ id: photo.id, angleId: photo.angleId })),
+                  angles.map((item) => ({ id: item.id, name: item.name, required: item.required })),
+                  session.photos.flatMap((photo) => (photo.angleId ? [{ id: photo.id, angleId: photo.angleId }] : [])),
                 )}
               />
-              <p className="text-base leading-7">{angle.instructions}</p>
+              {angle ? <p className="text-base leading-7">{angle.instructions}</p> : (
+                <p className="text-base leading-7">Save each photograph as it is. Nothing in this session has to match a pose.</p>
+              )}
               <Label htmlFor="missing-reason">Missing angles</Label>
               <Textarea
                 id="missing-reason"
@@ -529,11 +607,76 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
               {uploadedCount === 0 ? "Discard session" : "Cancel session"}
             </Button>
           </div>
-          <p className="text-base text-muted-foreground">{uploadedCount} of {session.protocol.angles.length} angles saved.</p>
+          <p className="text-base text-muted-foreground">
+            {free
+              ? `${uploadedCount} ${uploadedCount === 1 ? "photograph" : "photographs"} saved.`
+              : `${savedRequiredCount} of ${requiredCount} required photographs saved.`}
+          </p>
         </form>
       ) : (
         <p className="text-base text-muted-foreground">
-          This session is {session.status}. {uploadedCount} of {session.protocol.angles.length} angles were saved.
+          This session is {session.status}. {uploadedCount} {uploadedCount === 1 ? "photograph was" : "photographs were"} saved.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SessionGuidelineBar({
+  sessionId,
+  currentCode,
+  guidelines,
+}: {
+  sessionId: string;
+  currentCode: string;
+  guidelines: GuidelineChoice[];
+}) {
+  const router = useRouter();
+  const [code, setCode] = useState(currentCode);
+  const [pending, setPending] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCode(currentCode);
+  }, [currentCode]);
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-card p-3 ring-1 ring-foreground/10">
+      <Label htmlFor="session-guideline">Guideline for this session</Label>
+      <GuidelineSelect id="session-guideline" choices={guidelines} value={code} onChange={setCode} />
+      <Button
+        type="button"
+        size="lg"
+        variant="outline"
+        disabled={pending || code === currentCode}
+        onClick={() => {
+          setPending(true);
+          setNote(null);
+          void setSessionGuidelineAction({ sessionId, protocolCode: code })
+            .then((result) => {
+              if (result.status === "error") {
+                setNote(result.message);
+                return;
+              }
+              router.refresh();
+            })
+            .catch(() => {
+              setNote("The guideline could not be changed.");
+            })
+            .finally(() => {
+              setPending(false);
+            });
+        }}
+      >
+        {pending ? "Updating…" : "Use this guideline"}
+      </Button>
+      {note ? (
+        <p className="text-base text-destructive" role="alert">
+          {note}
+        </p>
+      ) : (
+        <p className="text-base leading-6 text-muted-foreground">
+          Saved photographs stay. Choose no guideline to add pictures that were taken outside a series.
         </p>
       )}
     </div>
@@ -550,7 +693,7 @@ function SavedGuidance({ session }: { session: CaptureSessionView }) {
       <h2 className="text-base font-medium">Guidance for saved photographs</h2>
       <ul className="flex flex-col gap-2">
         {noted.map((photo) => {
-          const angle = session.protocol.angles.find((item) => item.id === photo.angleId);
+          const angle = session.protocol?.angles.find((item) => item.id === photo.angleId);
           return (
             <li key={photo.id} className="flex flex-col gap-2 text-base">
               <span>

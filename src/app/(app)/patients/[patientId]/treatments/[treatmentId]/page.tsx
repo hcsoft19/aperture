@@ -23,6 +23,8 @@ import {
 } from "@/features/patients/queries";
 import { ReleaseButton, ShareButton } from "@/features/sharing/share-controls";
 import { listTreatmentComparisons } from "@/features/sharing/queries";
+import { guidelineLabel } from "@/features/guidelines/model";
+import { listGuidelineChoices } from "@/features/guidelines/queries";
 import { isUuid } from "@/lib/ids";
 
 export const metadata: Metadata = {
@@ -63,7 +65,10 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
     );
   }
 
-  const patient = await getPatient(access.organizationId, patientId);
+  const [patient, guidelines] = await Promise.all([
+    getPatient(access.organizationId, patientId),
+    listGuidelineChoices(access.organizationId),
+  ]);
   const treatment = patient
     ? await getTreatment(access.organizationId, patientId, treatmentId)
     : null;
@@ -123,8 +128,8 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
           value={treatment.productName || "Not recorded"}
         />
         <Detail
-          label="Photography protocol"
-          value={treatment.protocolCode.replaceAll("_", " ")}
+          label="Photography guideline"
+          value={guidelineLabel(treatment.protocolCode, guidelines)}
         />
         <Detail label="Body area" value={treatment.bodyArea} />
         {startDate ? <Detail label="Start date" value={startDate} /> : null}

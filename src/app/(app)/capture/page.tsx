@@ -49,7 +49,7 @@ async function CaptureContent({ searchParams }: CapturePageProps) {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Guided capture</h1>
         <p className="mt-2 max-w-prose text-base leading-7 text-muted-foreground">
-          Each treatment has its own photography protocol. The camera loads the saved views and instructions from the clinic record.
+          Each treatment can use a clinic guideline, a shared series, or no guideline. You can change that choice during the session.
         </p>
       </div>
       <CaptureSetup targets={targets} initialTreatmentId={treatment} />

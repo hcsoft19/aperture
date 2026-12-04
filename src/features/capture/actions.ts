@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getWorkspace } from "@/features/access/workspace";
+import { isAssignableProtocolCode } from "@/features/guidelines/model";
 import { photographFitsQuota } from "@/features/production-readiness/storage";
 import {
   CONSENT_PURPOSE,
@@ -130,11 +131,13 @@ export async function startCaptureAction(
     }
   }
 
-  const protocol = await getCaptureProtocol(treatment.protocol_code);
-  if (!protocol || protocol.angles.length === 0) {
+  const protocol = treatment.protocol_code
+    ? await getCaptureProtocol(treatment.protocol_code, organizationId)
+    : null;
+  if (treatment.protocol_code && !protocol) {
     return {
       status: "error",
-      message: "The photography protocol is not available.",
+      message: "That guideline is no longer available. Choose another on the treatment, or remove it.",
     };
   }
 
@@ -143,7 +146,7 @@ export async function startCaptureAction(
     .insert({
       treatment_id: treatment.id,
       session_type: parsed.data.sessionType,
-      protocol_id: protocol.id,
+      protocol_id: protocol?.id ?? null,
       session_date: new Date().toISOString().slice(0, 10),
       created_by: workspace.user.id,
       status: "draft",
@@ -157,6 +160,58 @@ export async function startCaptureAction(
 
   revalidatePath("/capture");
   redirect(`/capture/${session.id}`);
+}
+
+export async function setSessionGuidelineAction(input: {
+  sessionId: string;
+  protocolCode: string;
+}): Promise<CaptureActionResult | { status: "saved" }> {
+  if (!isUuid(input.sessionId)) {
+    return { status: "error", message: "This session is not open." };
+  }
+  const code = input.protocolCode.trim();
+  if (code && !isAssignableProtocolCode(code)) {
+    return { status: "error", message: "Choose a guideline." };
+  }
+
+  const workspace = await requireStaffClinic();
+  if (!workspace?.activeMembership) {
+    return {
+      status: "error",
+      message: "The camera is limited to professionals in a clinic.",
+    };
+  }
+
+  const supabase = await createClient();
+  const context = await loadDraft(
+    supabase,
+    input.sessionId,
+    workspace.activeMembership.organizationId,
+  );
+  if (!context) {
+    return { status: "error", message: "This session is not open." };
+  }
+
+  const protocol = code
+    ? await getCaptureProtocol(code, workspace.activeMembership.organizationId)
+    : null;
+  if (code && !protocol) {
+    return { status: "error", message: "That guideline is not available." };
+  }
+
+  const { data, error } = await supabase
+    .from("photo_sessions")
+    .update({ protocol_id: protocol?.id ?? null })
+    .eq("id", input.sessionId)
+    .eq("status", "draft")
+    .select("id");
+
+  if (error || !data?.length) {
+    return { status: "error", message: "The guideline could not be changed." };
+  }
+
+  revalidatePath(`/capture/${input.sessionId}`);
+  return { status: "saved" };
 }
 
 export async function preparePhotoAction(
@@ -204,14 +259,21 @@ export async function preparePhotoAction(
     };
   }
 
-  if (!context.angleIds.has(parsed.data.angleId)) {
+  if (context.protocolId) {
+    if (!parsed.data.angleId || !context.angleIds.has(parsed.data.angleId)) {
+      return {
+        status: "error",
+        message: "That photograph is not part of this guideline.",
+      };
+    }
+  } else if (parsed.data.angleId) {
     return {
       status: "error",
-      message: "That angle is not part of this session.",
+      message: "This session has no guideline. Save the photograph without a step.",
     };
   }
 
-  if (parsed.data.referencePhotoId) {
+  if (parsed.data.referencePhotoId && parsed.data.angleId) {
     const referenceOk = await referenceMatches(
       supabase,
       parsed.data.referencePhotoId,
@@ -226,7 +288,9 @@ export async function preparePhotoAction(
     }
   }
 
-  await removePending(supabase, parsed.data.sessionId, parsed.data.angleId);
+  if (parsed.data.angleId) {
+    await removePending(supabase, parsed.data.sessionId, parsed.data.angleId);
+  }
 
   const photoId = crypto.randomUUID();
   const quota = await photographFitsQuota({
@@ -242,7 +306,7 @@ export async function preparePhotoAction(
     organizationId: workspace.activeMembership.organizationId,
     patientId: context.patientId,
     sessionId: parsed.data.sessionId,
-    angleId: parsed.data.angleId,
+    angleId: parsed.data.angleId ?? "unguided",
     photoId,
     mimeType: parsed.data.mimeType,
   });
@@ -402,6 +466,8 @@ export async function finishCaptureAction(input: {
   const message = canFinishSession({
     uploadedCount: context.uploadedCount,
     angleCount: context.angleIds.size,
+    requiredCount: context.requiredAngleIds.size,
+    savedRequiredCount: context.uploadedRequiredCount,
     missingReason: parsed.data.missingReason,
   });
 
@@ -414,7 +480,7 @@ export async function finishCaptureAction(input: {
     .update({
       status: "completed",
       missing_angles_reason:
-        context.uploadedCount < context.angleIds.size
+        context.uploadedRequiredCount < context.requiredAngleIds.size
           ? parsed.data.missingReason.trim()
           : null,
     })
@@ -509,8 +575,11 @@ type DraftContext = {
   treatmentId: string;
   bodyArea: string;
   sessionType: "baseline" | "follow_up";
+  protocolId: string | null;
   angleIds: Set<string>;
+  requiredAngleIds: Set<string>;
   uploadedCount: number;
+  uploadedRequiredCount: number;
 };
 
 async function loadDraft(
@@ -521,7 +590,7 @@ async function loadDraft(
   const { data, error } = await supabase
     .from("photo_sessions")
     .select(
-      "id, status, session_type, protocol_id, treatments!inner(id, body_area, patient_id, protocol_code, patients!inner(organization_id)), photos(id, upload_status)",
+      "id, status, session_type, protocol_id, treatments!inner(id, body_area, patient_id, protocol_code, patients!inner(organization_id)), photos(id, angle_id, upload_status)",
     )
     .eq("id", sessionId)
     .eq("status", "draft")
@@ -539,24 +608,32 @@ async function loadDraft(
     return null;
   }
 
-  const { data: angles, error: angleError } = await supabase
-    .from("photography_angles")
-    .select("id")
-    .eq("protocol_id", data.protocol_id);
+  const angles = data.protocol_id
+    ? await supabase
+        .from("photography_angles")
+        .select("id, required")
+        .eq("protocol_id", data.protocol_id)
+    : { data: [], error: null };
 
-  if (angleError) {
+  if (angles.error) {
     return null;
   }
+
+  const requiredAngleIds = new Set(
+    (angles.data ?? []).filter((angle) => angle.required).map((angle) => angle.id),
+  );
+  const uploaded = (data.photos ?? []).filter((photo) => photo.upload_status === "uploaded");
 
   return {
     patientId: treatment.patient_id,
     treatmentId: treatment.id,
     bodyArea: treatment.body_area,
     sessionType: data.session_type,
-    angleIds: new Set((angles ?? []).map((angle) => angle.id)),
-    uploadedCount: (data.photos ?? []).filter(
-      (photo) => photo.upload_status === "uploaded",
-    ).length,
+    protocolId: data.protocol_id,
+    angleIds: new Set((angles.data ?? []).map((angle) => angle.id)),
+    requiredAngleIds,
+    uploadedCount: uploaded.length,
+    uploadedRequiredCount: uploaded.filter((photo) => photo.angle_id && requiredAngleIds.has(photo.angle_id)).length,
   };
 }
 

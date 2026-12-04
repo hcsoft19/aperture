@@ -519,14 +519,14 @@ isOneToOne: false
                   ]
                 },"photo_sessions": {
                   Row: {
-                    "created_at": string,"created_by": string,"id": string,"missing_angles_reason": string | null,"notes": string | null,"protocol_id": string,"released_to_patient": boolean,"session_date": string,"session_type": Database["public"]['Enums']["session_type"],"status": Database["public"]['Enums']["session_status"],"treatment_id": string,"updated_at": string
+                    "created_at": string,"created_by": string,"id": string,"missing_angles_reason": string | null,"notes": string | null,"protocol_id": string | null,"released_to_patient": boolean,"session_date": string,"session_type": Database["public"]['Enums']["session_type"],"status": Database["public"]['Enums']["session_status"],"treatment_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"id"?: string,"missing_angles_reason"?: string | null,"notes"?: string | null,"protocol_id": string,"released_to_patient"?: boolean,"session_date": string,"session_type": Database["public"]['Enums']["session_type"],"status"?: Database["public"]['Enums']["session_status"],"treatment_id": string,"updated_at"?: string
+                    "created_at"?: string,"created_by": string,"id"?: string,"missing_angles_reason"?: string | null,"notes"?: string | null,"protocol_id"?: string | null,"released_to_patient"?: boolean,"session_date": string,"session_type": Database["public"]['Enums']["session_type"],"status"?: Database["public"]['Enums']["session_status"],"treatment_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"id"?: string,"missing_angles_reason"?: string | null,"notes"?: string | null,"protocol_id"?: string,"released_to_patient"?: boolean,"session_date"?: string,"session_type"?: Database["public"]['Enums']["session_type"],"status"?: Database["public"]['Enums']["session_status"],"treatment_id"?: string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"missing_angles_reason"?: string | null,"notes"?: string | null,"protocol_id"?: string | null,"released_to_patient"?: boolean,"session_date"?: string,"session_type"?: Database["public"]['Enums']["session_type"],"status"?: Database["public"]['Enums']["session_status"],"treatment_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -551,14 +551,14 @@ isOneToOne: false
                   ]
                 },"photography_angles": {
                   Row: {
-                    "code": string,"id": string,"instructions": string,"name": string,"protocol_id": string,"sort_order": number
+                    "code": string,"id": string,"instructions": string,"name": string,"pose": string,"protocol_id": string,"required": boolean,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"id"?: string,"instructions": string,"name": string,"protocol_id": string,"sort_order": number
+                    "code": string,"id"?: string,"instructions": string,"name": string,"pose"?: string,"protocol_id": string,"required"?: boolean,"sort_order": number
                   }
                   Update: {
-                    "code"?: string,"id"?: string,"instructions"?: string,"name"?: string,"protocol_id"?: string,"sort_order"?: number
+                    "code"?: string,"id"?: string,"instructions"?: string,"name"?: string,"pose"?: string,"protocol_id"?: string,"required"?: boolean,"sort_order"?: number
                   }
                   Relationships: [
                     {
@@ -571,28 +571,28 @@ isOneToOne: false
                   ]
                 },"photography_protocols": {
                   Row: {
-                    "code": string,"created_at": string,"id": string,"name": string,"version": number
+                    "archived_at": string | null,"code": string,"created_at": string,"created_by": string | null,"id": string,"name": string,"organization_id": string | null,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"id"?: string,"name": string,"version": number
+                    "archived_at"?: string | null,"code": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"organization_id"?: string | null,"updated_at"?: string,"version": number
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"id"?: string,"name"?: string,"version"?: number
+                    "archived_at"?: string | null,"code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"organization_id"?: string | null,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     
                   ]
                 },"photos": {
                   Row: {
-                    "angle_id": string,"body_area": string,"camera_facing": string | null,"captured_at": string | null,"captured_by": string,"created_at": string,"file_size_bytes": number | null,"height": number | null,"id": string,"mime_type": string | null,"notes": string | null,"overlay_opacity": number | null,"reference_photo_id": string | null,"session_id": string,"sha256": string | null,"source": Database["public"]['Enums']["photo_source"],"storage_path": string,"upload_status": Database["public"]['Enums']["upload_status"],"uploaded_at": string | null,"width": number | null
+                    "angle_id": string | null,"body_area": string,"camera_facing": string | null,"captured_at": string | null,"captured_by": string,"created_at": string,"file_size_bytes": number | null,"height": number | null,"id": string,"mime_type": string | null,"notes": string | null,"overlay_opacity": number | null,"reference_photo_id": string | null,"session_id": string,"sha256": string | null,"source": Database["public"]['Enums']["photo_source"],"storage_path": string,"upload_status": Database["public"]['Enums']["upload_status"],"uploaded_at": string | null,"width": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "angle_id": string,"body_area": string,"camera_facing"?: string | null,"captured_at"?: string | null,"captured_by": string,"created_at"?: string,"file_size_bytes"?: number | null,"height"?: number | null,"id"?: string,"mime_type"?: string | null,"notes"?: string | null,"overlay_opacity"?: number | null,"reference_photo_id"?: string | null,"session_id": string,"sha256"?: string | null,"source": Database["public"]['Enums']["photo_source"],"storage_path": string,"upload_status"?: Database["public"]['Enums']["upload_status"],"uploaded_at"?: string | null,"width"?: number | null
+                    "angle_id"?: string | null,"body_area": string,"camera_facing"?: string | null,"captured_at"?: string | null,"captured_by": string,"created_at"?: string,"file_size_bytes"?: number | null,"height"?: number | null,"id"?: string,"mime_type"?: string | null,"notes"?: string | null,"overlay_opacity"?: number | null,"reference_photo_id"?: string | null,"session_id": string,"sha256"?: string | null,"source": Database["public"]['Enums']["photo_source"],"storage_path": string,"upload_status"?: Database["public"]['Enums']["upload_status"],"uploaded_at"?: string | null,"width"?: number | null
                   }
                   Update: {
-                    "angle_id"?: string,"body_area"?: string,"camera_facing"?: string | null,"captured_at"?: string | null,"captured_by"?: string,"created_at"?: string,"file_size_bytes"?: number | null,"height"?: number | null,"id"?: string,"mime_type"?: string | null,"notes"?: string | null,"overlay_opacity"?: number | null,"reference_photo_id"?: string | null,"session_id"?: string,"sha256"?: string | null,"source"?: Database["public"]['Enums']["photo_source"],"storage_path"?: string,"upload_status"?: Database["public"]['Enums']["upload_status"],"uploaded_at"?: string | null,"width"?: number | null
+                    "angle_id"?: string | null,"body_area"?: string,"camera_facing"?: string | null,"captured_at"?: string | null,"captured_by"?: string,"created_at"?: string,"file_size_bytes"?: number | null,"height"?: number | null,"id"?: string,"mime_type"?: string | null,"notes"?: string | null,"overlay_opacity"?: number | null,"reference_photo_id"?: string | null,"session_id"?: string,"sha256"?: string | null,"source"?: Database["public"]['Enums']["photo_source"],"storage_path"?: string,"upload_status"?: Database["public"]['Enums']["upload_status"],"uploaded_at"?: string | null,"width"?: number | null
                   }
                   Relationships: [
                     {
@@ -687,14 +687,14 @@ isOneToOne: false
                   ]
                 },"treatments": {
                   Row: {
-                    "body_area": string,"category": string,"created_at": string,"created_by": string,"description": string | null,"id": string,"name": string,"patient_id": string,"procedure_type": string,"product_name": string,"protocol_code": string,"start_date": string | null,"status": Database["public"]['Enums']["treatment_status"],"updated_at": string
+                    "body_area": string,"category": string,"created_at": string,"created_by": string,"description": string | null,"id": string,"name": string,"patient_id": string,"procedure_type": string,"product_name": string,"protocol_code": string | null,"start_date": string | null,"status": Database["public"]['Enums']["treatment_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body_area": string,"category": string,"created_at"?: string,"created_by": string,"description"?: string | null,"id"?: string,"name": string,"patient_id": string,"procedure_type"?: string,"product_name"?: string,"protocol_code"?: string,"start_date"?: string | null,"status"?: Database["public"]['Enums']["treatment_status"],"updated_at"?: string
+                    "body_area": string,"category": string,"created_at"?: string,"created_by": string,"description"?: string | null,"id"?: string,"name": string,"patient_id": string,"procedure_type"?: string,"product_name"?: string,"protocol_code"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["treatment_status"],"updated_at"?: string
                   }
                   Update: {
-                    "body_area"?: string,"category"?: string,"created_at"?: string,"created_by"?: string,"description"?: string | null,"id"?: string,"name"?: string,"patient_id"?: string,"procedure_type"?: string,"product_name"?: string,"protocol_code"?: string,"start_date"?: string | null,"status"?: Database["public"]['Enums']["treatment_status"],"updated_at"?: string
+                    "body_area"?: string,"category"?: string,"created_at"?: string,"created_by"?: string,"description"?: string | null,"id"?: string,"name"?: string,"patient_id"?: string,"procedure_type"?: string,"product_name"?: string,"protocol_code"?: string | null,"start_date"?: string | null,"status"?: Database["public"]['Enums']["treatment_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {

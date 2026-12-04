@@ -63,6 +63,19 @@ describe("reviewSession", () => {
     expect(photos).toEqual(before);
   });
 
+  it("does not require an optional angle", () => {
+    expect(
+      reviewSession(
+        [...protocol, { id: "extra", name: "Extra", required: false }],
+        [
+          { id: "photo-front", angleId: "front" },
+          { id: "photo-left", angleId: "left-45" },
+          { id: "photo-right", angleId: "right-45" },
+        ],
+      ).complete,
+    ).toBe(true);
+  });
+
   it("is complete when the protocol has no angles", () => {
     expect(reviewSession([], [])).toEqual({
       missing: [],

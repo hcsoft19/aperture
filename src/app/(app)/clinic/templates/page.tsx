@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { BackLink } from "@/components/layout/back-link";
 import { getWorkspace } from "@/features/access/workspace";
 import { ChartMessage } from "@/features/patients/chart-message";
+import { listGuidelineChoices } from "@/features/guidelines/queries";
 import { listTreatmentTemplatesAction } from "@/features/treatment-templates/actions";
 import { TreatmentTemplateForm } from "@/features/treatment-templates/template-form";
 import { TreatmentTemplateList } from "@/features/treatment-templates/template-list";
@@ -39,7 +40,10 @@ async function TreatmentTemplatesContent() {
     );
   }
 
-  const listed = await listTreatmentTemplatesAction();
+  const [listed, guidelines] = await Promise.all([
+    listTreatmentTemplatesAction(),
+    listGuidelineChoices(workspace.activeMembership.organizationId),
+  ]);
   const canEdit = workspace.activeMembership.role === "clinic_admin";
 
   return (
@@ -55,7 +59,7 @@ async function TreatmentTemplatesContent() {
         </p>
       </header>
       {canEdit ? (
-        <TreatmentTemplateForm />
+        <TreatmentTemplateForm guidelines={guidelines} />
       ) : (
         <p className="max-w-2xl text-base leading-7 text-muted-foreground">
           You can review this clinic&apos;s templates. A clinic administrator can add

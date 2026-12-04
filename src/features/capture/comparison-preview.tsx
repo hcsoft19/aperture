@@ -11,7 +11,7 @@ import { ALIGNMENT_VERSION, suggestAlignment } from "@/features/photo-intelligen
 
 export function ComparisonPreview({ session }: { session: CaptureSessionView }) {
   const router = useRouter();
-  const angles = session.protocol.angles.filter((angle) =>
+  const angles = (session.protocol?.angles ?? []).filter((angle) =>
     session.photos.some((photo) => photo.angleId === angle.id && photo.previewUrl) &&
     session.references.some((photo) => photo.angleId === angle.id && photo.previewUrl),
   );

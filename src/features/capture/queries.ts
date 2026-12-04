@@ -3,6 +3,9 @@ import "server-only";
 import { getVerifiedUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { galleryAlignment, type GalleryResult } from "@/features/gallery/models";
+import { guidelineLabel, isGuidelinePose, type GuidelinePose } from "@/features/guidelines/model";
+import { listGuidelineChoices } from "@/features/guidelines/queries";
+import { isUuid } from "@/lib/ids";
 
 export type CaptureAngle = {
   id: string;
@@ -10,6 +13,8 @@ export type CaptureAngle = {
   name: string;
   sortOrder: number;
   instructions: string;
+  required: boolean;
+  pose: GuidelinePose;
 };
 
 export type CaptureProtocol = {
@@ -21,7 +26,8 @@ export type CaptureProtocol = {
 };
 
 export type CaptureTarget = {
-  protocolCode?: string;
+  protocolCode?: string | null;
+  protocolName: string;
   treatmentId: string;
   treatmentName: string;
   bodyArea: string;
@@ -43,7 +49,7 @@ export type CapturePhotoQuality = {
 
 export type CapturePhoto = {
   id: string;
-  angleId: string;
+  angleId: string | null;
   previewUrl: string | null;
   capturedAt?: string | null;
   quality: CapturePhotoQuality | null;
@@ -58,7 +64,7 @@ export type CaptureSessionView = {
   patientName: string;
   treatmentName: string;
   bodyArea: string;
-  protocol: CaptureProtocol;
+  protocol: CaptureProtocol | null;
   photos: CapturePhoto[];
   references: CapturePhoto[];
   guidanceEnabled: boolean;
@@ -98,6 +104,7 @@ export async function listCaptureTargets(
   const baselines = new Set(
     (baselinesResult.data ?? []).map((row) => row.treatment_id),
   );
+  const guidelines = await listGuidelineChoices(organizationId);
 
   return (patientsResult.data ?? []).flatMap((patient) => {
     const hasConsent = (patient.consents ?? []).some(
@@ -109,6 +116,7 @@ export async function listCaptureTargets(
       treatmentId: treatment.id,
       treatmentName: treatment.name,
       protocolCode: treatment.protocol_code,
+      protocolName: guidelineLabel(treatment.protocol_code, guidelines),
       bodyArea: treatment.body_area,
       patientId: patient.id,
       patientName,
@@ -119,15 +127,21 @@ export async function listCaptureTargets(
 }
 
 export async function getCaptureProtocol(
-  code = "FACE_STANDARD",
+  code: string | null | undefined,
+  organizationId: string,
 ): Promise<CaptureProtocol | null> {
+  if (!code || !isUuid(organizationId)) {
+    return null;
+  }
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("photography_protocols")
     .select(
-      "id, code, version, name, photography_angles(id, code, name, sort_order, instructions)",
+      "id, code, version, name, organization_id, archived_at, photography_angles(id, code, name, sort_order, instructions, required, pose)",
     )
     .eq("code", code)
+    .or(`organization_id.is.null,organization_id.eq.${organizationId}`)
+    .is("archived_at", null)
     .order("version", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -140,6 +154,10 @@ export async function getCaptureProtocol(
     return null;
   }
 
+  if (data.organization_id && data.organization_id !== organizationId) {
+    return null;
+  }
+
   const angles = (data.photography_angles ?? [])
     .map((angle) => ({
       id: angle.id,
@@ -147,6 +165,8 @@ export async function getCaptureProtocol(
       name: angle.name,
       sortOrder: angle.sort_order,
       instructions: angle.instructions,
+      required: angle.required,
+      pose: isGuidelinePose(angle.pose) ? angle.pose : "front",
     }))
     .sort((left, right) => left.sortOrder - right.sortOrder);
 
@@ -187,13 +207,9 @@ export async function getCaptureSession(
     return null;
   }
 
-  const protocol = await getCaptureProtocol();
-  if (!protocol || protocol.id !== data.protocol_id) {
-    const sessionProtocol = await protocolById(data.protocol_id);
-    if (!sessionProtocol) {
-      return null;
-    }
-    return assemble(data, treatment, patient, sessionProtocol, supabase, organizationId);
+  const protocol = data.protocol_id ? await protocolById(data.protocol_id) : null;
+  if (data.protocol_id && !protocol) {
+    return null;
   }
 
   return assemble(data, treatment, patient, protocol, supabase, organizationId);
@@ -206,7 +222,7 @@ async function protocolById(
   const { data, error } = await supabase
     .from("photography_protocols")
     .select(
-      "id, code, version, name, photography_angles(id, code, name, sort_order, instructions)",
+      "id, code, version, name, photography_angles(id, code, name, sort_order, instructions, required, pose)",
     )
     .eq("id", protocolId)
     .maybeSingle();
@@ -227,6 +243,8 @@ async function protocolById(
         name: angle.name,
         sortOrder: angle.sort_order,
         instructions: angle.instructions,
+        required: angle.required,
+        pose: isGuidelinePose(angle.pose) ? angle.pose : "front",
       }))
       .sort((left, right) => left.sortOrder - right.sortOrder),
   };
@@ -240,14 +258,14 @@ async function assemble(
     treatment_id: string;
     photos: {
       id: string;
-      angle_id: string;
+      angle_id: string | null;
       storage_path: string;
       upload_status: string;
     }[];
   },
   treatment: { name: string; body_area: string; patient_id: string },
   patient: { first_name: string; last_name: string },
-  protocol: CaptureProtocol,
+  protocol: CaptureProtocol | null,
   supabase: Awaited<ReturnType<typeof createClient>>,
   organizationId: string,
 ): Promise<CaptureSessionView> {

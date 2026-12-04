@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { BackLink } from "@/components/layout/back-link";
 import { getAllCatalogOptions } from "@/features/catalog/queries";
+import { listGuidelineChoices } from "@/features/guidelines/queries";
 import { staffChartContext } from "@/features/patients/access";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { getPatient } from "@/features/patients/queries";
@@ -31,6 +32,7 @@ const emptyTreatment = {
   description: "",
   startDate: "",
   status: "planned" as const,
+  protocolCode: "FACE_STANDARD",
 };
 
 export default function NewTreatmentPage({ params, searchParams }: NewTreatmentPageProps) {
@@ -55,9 +57,10 @@ async function NewTreatmentContent({ params, searchParams }: NewTreatmentPagePro
     return <ChartMessage title="New treatment" message="This chart is not available." />;
   }
 
-  const [patient, catalogOptions, loaded] = await Promise.all([
+  const [patient, catalogOptions, guidelines, loaded] = await Promise.all([
     getPatient(access.organizationId, patientId),
     getAllCatalogOptions(),
+    listGuidelineChoices(access.organizationId),
     templateId ? getTreatmentTemplateAction(templateId) : Promise.resolve(null),
   ]);
 
@@ -110,6 +113,7 @@ async function NewTreatmentContent({ params, searchParams }: NewTreatmentPagePro
         patientId={patient.id}
         defaultValues={defaultValues}
         catalogOptions={catalogOptions}
+        guidelines={guidelines}
         submitLabel="Save treatment"
         pendingLabel="Saving…"
         plannedFollowUp={

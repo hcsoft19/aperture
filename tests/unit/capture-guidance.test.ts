@@ -61,6 +61,21 @@ describe("capture guidance", () => {
     expect(assessment.metrics.pitch).toBeNull();
   });
 
+  it("skips face framing when the step has no face guide", () => {
+    const assessment = assessCapture({
+      angleCode: "smile_before",
+      pose: "open",
+      detector: "none",
+      face: null,
+      sharpness: 0.2,
+      exposure: 0.5,
+      stability: 0.95,
+      baseline: null,
+    });
+    expect(assessment.status).toBe("good");
+    expect(assessment.warnings).toEqual([]);
+  });
+
   it("rejects stored landmarks or embeddings", () => {
     const parsed = captureAssessmentSchema.safeParse({
       version: 1,

@@ -29,6 +29,20 @@ describe("capture rules", () => {
     expect(canFinishSession({ uploadedCount: 2, angleCount: 5, missingReason: "no" })).toMatch(/missing/);
     expect(canFinishSession({ uploadedCount: 2, angleCount: 5, missingReason: "Patient left early" })).toBeNull();
     expect(canFinishSession({ uploadedCount: 5, angleCount: 5, missingReason: "" })).toBeNull();
+    expect(canFinishSession({
+      uploadedCount: 1,
+      angleCount: 2,
+      requiredCount: 1,
+      savedRequiredCount: 1,
+      missingReason: "",
+    })).toBeNull();
+    expect(canFinishSession({
+      uploadedCount: 1,
+      angleCount: 0,
+      requiredCount: 0,
+      savedRequiredCount: 0,
+      missingReason: "",
+    })).toBeNull();
   });
 
   it("lets an empty draft be discarded and asks for a reason after a photograph is saved", () => {

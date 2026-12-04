@@ -98,10 +98,7 @@ export function CaptureSetup({
         </select>
       </div>
       <p className="text-base text-muted-foreground">
-        Selected protocol:{" "}
-        {(selected?.protocolCode ?? "FACE_STANDARD")
-          .replaceAll("_", " ")
-          .toLowerCase()}
+        Selected guideline: {selected?.protocolName ?? "No guideline"}
       </p>
       <fieldset className="flex flex-col gap-2">
         <legend className="text-base font-medium">Session</legend>

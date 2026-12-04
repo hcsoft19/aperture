@@ -32,7 +32,7 @@ vi.mock("@/features/capture/quality-actions", () => ({ recordCaptureQualityActio
 
 const session: CaptureSessionView = {
   id: "demo-session", status: "draft", sessionType: "baseline", patientName: "Demo Patient", treatmentName: "Demo", bodyArea: "Face",
-  protocol: { id: "protocol", code: "DEMO", version: 1, name: "Demo protocol", angles: [{ id: "front", code: "front", name: "Front", sortOrder: 1, instructions: "Face the camera." }] },
+  protocol: { id: "protocol", code: "DEMO", version: 1, name: "Demo protocol", angles: [{ id: "front", code: "front", name: "Front", sortOrder: 1, instructions: "Face the camera.", required: true, pose: "front" }] },
   photos: [], references: [], comparisons: [], guidanceEnabled: false, canManageGuidance: false,
 };
 

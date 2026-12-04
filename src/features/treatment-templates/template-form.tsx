@@ -7,9 +7,10 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GuidelineSelect } from "@/features/guidelines/guideline-select";
+import type { GuidelineChoice } from "@/features/guidelines/model";
 import { createTreatmentTemplateAction } from "@/features/treatment-templates/actions";
 import {
-  protocolOptions,
   treatmentTemplateSchema,
   type TreatmentTemplateInput,
   type TreatmentTemplateValues,
@@ -23,7 +24,7 @@ const emptyTemplate: TreatmentTemplateInput = {
   followUpDays: "",
 };
 
-export function TreatmentTemplateForm() {
+export function TreatmentTemplateForm({ guidelines }: { guidelines: GuidelineChoice[] }) {
   const [message, setMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const form = useForm<TreatmentTemplateInput, unknown, TreatmentTemplateValues>({
@@ -84,21 +85,15 @@ export function TreatmentTemplateForm() {
         />
         <div className="flex flex-col gap-2">
           <Label className="text-base" htmlFor="template-protocol">
-            Photography protocol
+            Photography guideline
           </Label>
-          <select
+          <GuidelineSelect
             id="template-protocol"
-            className="min-h-11 w-full cursor-pointer rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            aria-invalid={errors.protocolCode ? true : undefined}
-            aria-describedby={errors.protocolCode ? "template-protocol-error" : undefined}
-            {...form.register("protocolCode")}
-          >
-            {protocolOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            choices={guidelines}
+            current={form.watch("protocolCode") ?? ""}
+            registration={form.register("protocolCode")}
+            describedBy={errors.protocolCode ? "template-protocol-error" : undefined}
+          />
           {errors.protocolCode?.message ? (
             <p id="template-protocol-error" className="text-base text-destructive" role="alert">
               {errors.protocolCode.message}

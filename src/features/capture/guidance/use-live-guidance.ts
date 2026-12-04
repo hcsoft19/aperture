@@ -10,6 +10,7 @@ export function useLiveGuidance(input: {
   videoRef: RefObject<HTMLVideoElement | null>;
   enabled: boolean;
   angleCode: string;
+  pose?: string;
   baseline: Pick<FaceSample, "centerX" | "centerY" | "width"> | null;
 }) {
   const [assessment, setAssessment] = useState<CaptureAssessment | null>(null);
@@ -31,13 +32,14 @@ export function useLiveGuidance(input: {
       if (!video || video.videoWidth < 2 || stopped) {
         return;
       }
-      const width = 96;
+      const width = 192;
       const height = Math.max(2, Math.round((video.videoHeight / video.videoWidth) * width));
       void assessSource({
         source: video,
         width,
         height,
         angleCode: input.angleCode,
+        pose: input.pose,
         previous,
         baseline,
       })
@@ -59,7 +61,7 @@ export function useLiveGuidance(input: {
       stopped = true;
       window.clearInterval(timer);
     };
-  }, [baselineWidth, baselineX, baselineY, input.angleCode, input.enabled, input.videoRef]);
+  }, [baselineWidth, baselineX, baselineY, input.angleCode, input.enabled, input.pose, input.videoRef]);
 
   return input.enabled ? assessment : null;
 }

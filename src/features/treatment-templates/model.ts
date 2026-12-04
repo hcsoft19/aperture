@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { guidelineLabel, isAssignableProtocolCode } from "@/features/guidelines/model";
 import { isUuid } from "@/lib/ids";
 
 export const PROTOCOL_CODES = [
@@ -22,11 +23,7 @@ export const protocolOptions = PROTOCOL_CODES.map((value) => ({
 }));
 
 export function protocolLabel(code: string) {
-  if ((PROTOCOL_CODES as readonly string[]).includes(code)) {
-    return PROTOCOL_LABELS[code as ProtocolCode];
-  }
-
-  return code;
+  return guidelineLabel(code);
 }
 
 const followUpDaysSchema = z
@@ -78,7 +75,12 @@ export const treatmentTemplateSchema = z.object({
     .min(1, "Enter a body area.")
     .max(80, "Use 80 characters or fewer."),
   protocolCode: z
-    .enum(PROTOCOL_CODES, { error: "Choose a photography protocol." })
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || isAssignableProtocolCode(value),
+      "Choose a guideline.",
+    )
     .default("FACE_STANDARD"),
   followUpDays: followUpDaysSchema,
 });
@@ -162,9 +164,9 @@ export function parseFollowUpDaysInput(
   return { ok: true, days };
 }
 
-function protocolCodeOrDefault(code: string): ProtocolCode {
-  if ((PROTOCOL_CODES as readonly string[]).includes(code)) {
-    return code as ProtocolCode;
+function protocolCodeOrDefault(code: string): string {
+  if (code === "" || isAssignableProtocolCode(code)) {
+    return code;
   }
 
   return "FACE_STANDARD";

@@ -9,6 +9,7 @@ import { CaptureWizard } from "@/features/capture/capture-wizard";
 import { smartCaptureEnabled } from "@/features/capture/guidance/schema";
 import { ComparisonPreview } from "@/features/capture/comparison-preview";
 import { getCaptureSession } from "@/features/capture/queries";
+import { listGuidelineChoices } from "@/features/guidelines/queries";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { staffChartContext } from "@/features/patients/access";
 import { isUuid } from "@/lib/ids";
@@ -57,7 +58,10 @@ async function CaptureSessionContent({ params }: CaptureSessionPageProps) {
     );
   }
 
-  const session = await getCaptureSession(access.organizationId, sessionId);
+  const [session, guidelines] = await Promise.all([
+    getCaptureSession(access.organizationId, sessionId),
+    listGuidelineChoices(access.organizationId),
+  ]);
   if (!session) {
     return (
       <ChartMessage
@@ -87,7 +91,7 @@ async function CaptureSessionContent({ params }: CaptureSessionPageProps) {
               id: photo.id,
               sessionId: session.id,
               angleName:
-                session.protocol.angles.find(
+                session.protocol?.angles.find(
                   (angle) => angle.id === photo.angleId,
                 )?.name ?? "Saved photograph",
             }))}
@@ -108,6 +112,7 @@ async function CaptureSessionContent({ params }: CaptureSessionPageProps) {
       ) : (
         <CaptureWizard
           session={session}
+          guidelines={guidelines}
           guidanceEnabled={smartCaptureEnabled(process.env.NEXT_PUBLIC_SMART_CAPTURE) && session.guidanceEnabled}
         />
       )}

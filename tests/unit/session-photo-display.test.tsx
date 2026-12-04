@@ -37,6 +37,7 @@ it("defaults to follow-up when a baseline already exists, without starting anoth
           patientName: "Synthetic",
           hasConsent: true,
           hasBaseline: true,
+          protocolName: "Body documentation",
         },
         {
           treatmentId: "new",
@@ -46,6 +47,7 @@ it("defaults to follow-up when a baseline already exists, without starting anoth
           patientName: "Synthetic",
           hasConsent: true,
           hasBaseline: false,
+          protocolName: "No guideline",
         },
       ]}
     />,

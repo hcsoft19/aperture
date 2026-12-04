@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isAssignableProtocolCode } from "@/features/guidelines/model";
+
 const treatmentStatuses = [
   "planned",
   "active",
@@ -69,7 +71,12 @@ export const treatmentSchema = z.object({
   procedureType: z.string().trim().max(80).optional(),
   productName: z.string().trim().max(120).optional(),
   protocolCode: z
-    .enum(["FACE_STANDARD", "DENTAL_STANDARD", "BODY_STANDARD"])
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || isAssignableProtocolCode(value),
+      "Choose a guideline.",
+    )
     .optional(),
   name: z
     .string()

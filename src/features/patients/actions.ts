@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getWorkspace } from "@/features/access/workspace";
+import { findAssignableGuideline } from "@/features/guidelines/queries";
 import { scheduleReminder } from "@/features/follow-ups/reminders";
 import { followUpReminders } from "@/features/follow-ups/table";
 import {
@@ -168,6 +169,14 @@ export async function createTreatmentAction(
     return { status: "error", message: "The treatment could not be saved." };
   }
 
+  const protocolCode = await protocolForClinic(
+    workspace.activeMembership.organizationId,
+    parsed.data.protocolCode,
+  );
+  if (protocolCode === "missing") {
+    return { status: "error", message: "That guideline is not available." };
+  }
+
   const { data, error } = await supabase
     .from("treatments")
     .insert({
@@ -176,7 +185,7 @@ export async function createTreatmentAction(
       category: parsed.data.category,
       procedure_type: parsed.data.procedureType ?? "",
       product_name: parsed.data.productName ?? "",
-      protocol_code: parsed.data.protocolCode ?? "FACE_STANDARD",
+      protocol_code: protocolCode,
       body_area: parsed.data.bodyArea,
       description: blankToNull(parsed.data.description),
       start_date: blankToNull(parsed.data.startDate),
@@ -270,6 +279,14 @@ export async function updateTreatmentAction(
     return { status: "error", message: "The treatment could not be saved." };
   }
 
+  const protocolCode = await protocolForClinic(
+    workspace.activeMembership.organizationId,
+    parsed.data.protocolCode,
+  );
+  if (protocolCode === "missing") {
+    return { status: "error", message: "That guideline is not available." };
+  }
+
   const { data, error } = await supabase
     .from("treatments")
     .update({
@@ -277,7 +294,7 @@ export async function updateTreatmentAction(
       category: parsed.data.category,
       procedure_type: parsed.data.procedureType ?? "",
       product_name: parsed.data.productName ?? "",
-      protocol_code: parsed.data.protocolCode ?? "FACE_STANDARD",
+      protocol_code: protocolCode,
       body_area: parsed.data.bodyArea,
       description: blankToNull(parsed.data.description),
       start_date: blankToNull(parsed.data.startDate),
@@ -295,4 +312,16 @@ export async function updateTreatmentAction(
   revalidatePath(`/patients/${patientId}`);
   revalidatePath(`/patients/${patientId}/treatments/${treatmentId}`);
   redirect(`/patients/${patientId}/treatments/${treatmentId}`);
+}
+
+async function protocolForClinic(organizationId: string, code: string | undefined) {
+  const selected = code === undefined ? "FACE_STANDARD" : code;
+  if (!selected) {
+    return null;
+  }
+  const found = await findAssignableGuideline(organizationId, selected);
+  if (!found) {
+    return "missing" as const;
+  }
+  return selected;
 }

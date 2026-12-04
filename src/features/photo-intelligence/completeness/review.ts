@@ -1,6 +1,7 @@
 export type ProtocolAngle = {
   id: string;
   name: string;
+  required?: boolean;
 };
 
 export type SessionPhotoRef = {
@@ -46,6 +47,9 @@ export function reviewSession(
   for (const angle of protocol) {
     const photoIds = photoIdsByAngle.get(angle.id) ?? [];
     if (photoIds.length === 0) {
+      if (angle.required === false) {
+        continue;
+      }
       missing.push({ id: angle.id, name: angle.name });
     } else if (photoIds.length > 1) {
       duplicates.push({

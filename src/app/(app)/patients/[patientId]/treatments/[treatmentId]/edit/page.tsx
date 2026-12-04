@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { BackLink } from "@/components/layout/back-link";
 import { getAllCatalogOptions } from "@/features/catalog/queries";
+import { listGuidelineChoices } from "@/features/guidelines/queries";
 import { staffChartContext } from "@/features/patients/access";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { getPatient, getTreatment } from "@/features/patients/queries";
@@ -38,9 +39,10 @@ async function EditTreatmentContent({ params }: EditTreatmentPageProps) {
     return <ChartMessage title="Edit treatment" message="This treatment is not available." />;
   }
 
-  const [patient, catalogOptions] = await Promise.all([
+  const [patient, catalogOptions, guidelines] = await Promise.all([
     getPatient(access.organizationId, patientId),
     getAllCatalogOptions(),
+    listGuidelineChoices(access.organizationId),
   ]);
   const treatment = patient
     ? await getTreatment(access.organizationId, patientId, treatmentId)
@@ -66,13 +68,14 @@ async function EditTreatmentContent({ params }: EditTreatmentPageProps) {
           category: treatment.category,
           procedureType: treatment.procedureType,
           productName: treatment.productName,
-          protocolCode: treatment.protocolCode as import("@/features/patients/schemas").TreatmentValues["protocolCode"],
+          protocolCode: treatment.protocolCode,
           bodyArea: treatment.bodyArea,
           description: treatment.description ?? "",
           startDate: treatment.startDate ?? "",
           status: treatment.status,
         }}
         catalogOptions={catalogOptions}
+        guidelines={guidelines}
         submitLabel="Save treatment"
         pendingLabel="Saving…"
       />

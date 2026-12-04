@@ -12,7 +12,7 @@ export const startCaptureSchema = z.object({
 
 export const preparePhotoSchema = z.object({
   sessionId: z.string().refine(isUuid, "This session is not available."),
-  angleId: z.string().refine(isUuid, "This angle is not available."),
+  angleId: z.string().refine(isUuid, "This angle is not available.").nullable(),
   source: z.enum(["camera", "gallery"]),
   mimeType: captureMimeSchema,
   width: z.number().int().positive(),

@@ -61,7 +61,7 @@ export function TreatmentTemplateList({
                 </div>
                 <div className="flex flex-wrap gap-x-2">
                   <dt className="font-medium">Photography protocol</dt>
-                  <dd>{protocolLabel(template.protocolCode)}</dd>
+                  <dd>{protocolLabel(template.protocolCode || "")}</dd>
                 </div>
                 <div className="flex flex-wrap gap-x-2">
                   <dt className="font-medium">Follow-up</dt>

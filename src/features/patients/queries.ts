@@ -199,7 +199,7 @@ function toTreatment(row: {
   category: string;
   procedure_type: string;
   product_name: string;
-  protocol_code: string;
+  protocol_code: string | null;
   body_area: string;
   description: string | null;
   start_date: string | null;
@@ -211,7 +211,7 @@ function toTreatment(row: {
     category: row.category,
     procedureType: row.procedure_type,
     productName: row.product_name,
-    protocolCode: row.protocol_code,
+    protocolCode: row.protocol_code ?? "",
     bodyArea: row.body_area,
     description: row.description,
     startDate: row.start_date,
