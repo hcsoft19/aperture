@@ -130,7 +130,7 @@ function RenameClinicForm({
         ) : null}
       </div>
       {canEdit ? (
-        <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+        <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? "Saving…" : "Save clinic name"}
         </Button>
       ) : (
@@ -191,7 +191,7 @@ function AddMemberForm({ organizationId }: { organizationId: string }) {
           </p>
         ) : null}
       </div>
-      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+      <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? "Adding…" : "Add professional"}
       </Button>
     </form>

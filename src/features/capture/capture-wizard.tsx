@@ -3,7 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -306,7 +306,7 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-base text-muted-foreground">
           {session.patientName} · {session.treatmentName}
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{angle.name}</h1>
@@ -315,24 +315,51 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
         </p>
       </div>
       {message ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-base text-destructive" role="alert">
           {message}
         </p>
       ) : null}
-      <div className="relative min-h-[68dvh] overflow-hidden rounded-2xl bg-black ring-2 ring-primary/50">
+      <div className="scroll-row" role="group" aria-label="Protocol angles">
+        {session.protocol.angles.map((item, index) => {
+          const done = saved.has(item.id);
+          const current = index === angleIndex;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={current ? "true" : undefined}
+              onClick={() => {
+                resetReview();
+                setShowPreviousPhotograph(false);
+                setAngleIndex(index);
+              }}
+              className={
+                current
+                  ? "inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-base font-medium text-primary-foreground"
+                  : done
+                    ? "inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-secondary-foreground"
+                    : "inline-flex min-h-11 items-center rounded-full bg-muted px-4 text-base font-medium"
+              }
+            >
+              {item.name}
+            </button>
+          );
+        })}
+      </div>
+      <div className="relative h-[min(42dvh,440px)] overflow-hidden rounded-2xl bg-black ring-2 ring-primary/50 sm:h-[68dvh]">
         {pendingFile && previewUrl ? (
           // The review image is a local photograph that has not been uploaded yet.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={previewUrl} alt={`Review of ${angle.name}`} className="min-h-[68dvh] w-full object-contain" />
+          <img src={previewUrl} alt={`Review of ${angle.name}`} className="absolute inset-0 size-full object-contain" />
         ) : savedPhoto?.previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={savedPhoto.previewUrl} alt={angle.name} className="min-h-[68dvh] w-full object-contain" />
+          <img src={savedPhoto.previewUrl} alt={angle.name} className="absolute inset-0 size-full object-contain" />
         ) : (
-          <video ref={videoRef} className="min-h-[68dvh] w-full object-contain" playsInline muted autoPlay />
+          <video ref={videoRef} className="absolute inset-0 size-full object-contain" playsInline muted autoPlay />
         )}
         {pendingFile || savedPhoto ? (
-          <p className="pointer-events-none absolute top-3 left-3 rounded-full bg-card/95 px-3 py-1 text-sm font-medium text-primary">
-            Uploaded photograph
+          <p className="pointer-events-none absolute top-3 left-3 rounded-full bg-card/95 px-3 py-1 text-base font-medium text-primary">
+            {pendingFile ? "Review" : "Saved photograph"}
           </p>
         ) : null}
         {!pendingFile && !savedPhoto ? (
@@ -357,7 +384,7 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
           type="button"
           size="lg"
           variant="outline"
-          className="min-h-11"
+          className="w-full"
           aria-pressed={showPreviousPhotograph}
           onClick={() => setShowPreviousPhotograph((current) => !current)}
         >
@@ -365,7 +392,7 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
         </Button>
       ) : null}
       {cameraMessage && !pendingFile && !savedPhoto ? (
-        <p className="text-sm text-muted-foreground" role="status">
+        <p className="text-base text-muted-foreground" role="status">
           {cameraMessage}
         </p>
       ) : null}
@@ -397,21 +424,22 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
             </label>
           ) : null}
           {CHECKS.map((item) => (
-            <label key={item.id} className="flex min-h-11 items-center gap-3 text-base">
+            <label key={item.id} className="flex min-h-14 items-center gap-3 rounded-xl bg-card px-4 text-base ring-1 ring-foreground/10">
               <input
                 type="checkbox"
+                className="size-6"
                 checked={Boolean(checks[item.id])}
                 onChange={(event) => setChecks((current) => ({ ...current, [item.id]: event.target.checked }))}
               />
               {item.label}
             </label>
           ))}
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button type="button" size="lg" variant="outline" onClick={resetReview} disabled={saving}>
-              Retake
-            </Button>
-            <Button type="button" size="lg" onClick={() => void acceptPhotograph()} disabled={saving || !checksComplete || (reviewAssessment?.status === "poor" && overrideReason.trim().length < 3)}>
+          <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-md lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0">
+            <Button type="button" size="lg" className="w-full" onClick={() => void acceptPhotograph()} disabled={saving || !checksComplete || (reviewAssessment?.status === "poor" && overrideReason.trim().length < 3)}>
               {saving ? "Saving…" : "Use this photograph"}
+            </Button>
+            <Button type="button" size="lg" variant="outline" className="w-full" onClick={resetReview} disabled={saving}>
+              Retake
             </Button>
           </div>
         </div>
@@ -425,26 +453,27 @@ export function CaptureWizard({ session, guidanceEnabled = false }: CaptureWizar
               Switch camera
             </Button>
           </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="gallery-photo">Use a saved photograph</Label>
+          <label className={buttonVariants({ size: "lg", variant: "outline", className: "w-full cursor-pointer" })}>
+            Use a saved photograph
             <input
               id="gallery-photo"
-              className="block min-h-11 w-full text-base"
+              className="sr-only"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(event) => void chooseSavedPhotograph(event.target.files?.[0])}
             />
-          </div>
+          </label>
         </div>
       )}
-      <div className="flex gap-2">
-        <Button type="button" size="lg" variant="outline" disabled={angleIndex === 0} onClick={() => { resetReview(); setShowPreviousPhotograph(false); setAngleIndex((current) => current - 1); }}>
+      <div className="grid grid-cols-2 gap-3">
+        <Button type="button" size="lg" variant="outline" className="w-full" disabled={angleIndex === 0} onClick={() => { resetReview(); setShowPreviousPhotograph(false); setAngleIndex((current) => current - 1); }}>
           Previous
         </Button>
         <Button
           type="button"
           size="lg"
           variant="outline"
+          className="w-full"
           disabled={angleIndex >= session.protocol.angles.length - 1}
           onClick={() => { resetReview(); setShowPreviousPhotograph(false); setAngleIndex((current) => current + 1); }}
         >

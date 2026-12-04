@@ -4,6 +4,7 @@ import Image from "next/image";
 import { SessionPhotographs } from "@/features/capture/session-photographs";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
 import { buttonVariants } from "@/components/ui/button";
 import { staffChartContext } from "@/features/patients/access";
 import { ChartMessage } from "@/features/patients/chart-message";
@@ -96,19 +97,16 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
     <section className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <Link
-            href={`/patients/${patient.id}`}
-            className="text-sm font-medium text-primary"
-          >
+          <BackLink href={`/patients/${patient.id}`}>
             {patient.firstName} {patient.lastName}
-          </Link>
+          </BackLink>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">
             {treatment.name}
           </h1>
         </div>
         <Link
           href={`/patients/${patient.id}/treatments/${treatment.id}/edit`}
-          className={buttonVariants({ size: "lg", variant: "outline" })}
+          className={buttonVariants({ size: "lg", variant: "outline", className: "w-full sm:w-auto" })}
         >
           Edit treatment
         </Link>
@@ -155,7 +153,7 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
                     <span className="font-medium">
                       {sessionTypeLabel(session.sessionType)}
                     </span>
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-base text-muted-foreground">
                       {formatChartDate(session.sessionDate)} ·{" "}
                       {sessionStatusLabel(session.status)}
                       {session.status === "completed"
@@ -175,6 +173,7 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
                     className={buttonVariants({
                       variant: "outline",
                       size: "lg",
+                      className: "w-full",
                     })}
                   >
                     {session.status === "draft"
@@ -198,7 +197,7 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
               ? `/capture/${followUpDraft.id}`
               : `/capture?treatment=${treatment.id}`
           }
-          className={`${buttonVariants({ size: "lg" })} mt-4`}
+          className={buttonVariants({ size: "lg", className: "mt-4 w-full sm:w-auto" })}
         >
           {followUpDraft
             ? "Resume follow-up"
@@ -228,7 +227,7 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
               >
                 <Link
                   href={`/results/${comparison.id}`}
-                  className="font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
                 >
                   {comparison.angleName} · Open comparison
                 </Link>

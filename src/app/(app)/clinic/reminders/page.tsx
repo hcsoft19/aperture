@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
 import { getWorkspace } from "@/features/access/workspace";
 import { DueReminderList } from "@/features/follow-ups/due-list";
 import { listDueReminders, listReminderTreatments } from "@/features/follow-ups/queries";
@@ -51,7 +52,8 @@ async function FollowUpRemindersContent() {
   return (
     <section className="flex max-w-2xl flex-col gap-10">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Follow-up reminders</h1>
+        <BackLink href="/clinic">Clinic</BackLink>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Follow-up reminders</h1>
         <p className="mt-2 text-base leading-7 text-muted-foreground">
           {workspace.activeMembership.organizationName}
         </p>

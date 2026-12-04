@@ -50,7 +50,7 @@ async function Content() {
     <div className="space-y-9">
       <header>
         <p className="eyebrow mb-3 text-primary">Your clinic, introduced</p>
-        <h1 className="editorial-title text-4xl sm:text-5xl">
+        <h1 className="editorial-title text-3xl sm:text-5xl">
           A place for your practice.
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
@@ -58,28 +58,15 @@ async function Content() {
           one shareable page.
         </p>
       </header>
-      <nav
-        aria-label="Clinic settings sections"
-        className="flex flex-wrap gap-3 border-b border-border pb-4"
-      >
-        <a
-          href="#profile"
-          className="inline-flex min-h-11 items-center rounded-lg bg-secondary px-4 text-base font-medium text-primary"
-        >
-          Profile & publishing
-        </a>
-        <a
-          href="#public-gallery"
-          className="inline-flex min-h-11 items-center rounded-lg px-4 text-base font-medium text-primary hover:bg-muted"
-        >
-          Public gallery
-        </a>
-        <a href="/clinic/queue" className="inline-flex min-h-11 items-center rounded-lg px-4 text-base font-medium text-primary hover:bg-muted">Queue</a>
-        <a href="/clinic/templates" className="inline-flex min-h-11 items-center rounded-lg px-4 text-base font-medium text-primary hover:bg-muted">Templates</a>
-        <a href="/clinic/reminders" className="inline-flex min-h-11 items-center rounded-lg px-4 text-base font-medium text-primary hover:bg-muted">Reminders</a>
-        <a href="/clinic/reports" className="inline-flex min-h-11 items-center rounded-lg px-4 text-base font-medium text-primary hover:bg-muted">Reports</a>
-        <a href="/clinic/team" className="inline-flex min-h-11 items-center rounded-lg px-4 text-base font-medium text-primary hover:bg-muted">Team</a>
-        <a href="/clinic/usage" className="inline-flex min-h-11 items-center rounded-lg px-4 text-base font-medium text-primary hover:bg-muted">Storage</a>
+      <nav aria-label="Clinic settings sections" className="scroll-row border-b border-border pb-4">
+        <a href="#profile" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-base font-medium text-primary-foreground">Profile</a>
+        <a href="#public-gallery" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Public gallery</a>
+        <a href="/clinic/queue" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Queue</a>
+        <a href="/clinic/templates" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Templates</a>
+        <a href="/clinic/reminders" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Reminders</a>
+        <a href="/clinic/reports" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Reports</a>
+        <a href="/clinic/team" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Team</a>
+        <a href="/clinic/usage" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Storage</a>
       </nav>
       <section id="profile" className="scroll-mt-6">
         <ProfileEditor

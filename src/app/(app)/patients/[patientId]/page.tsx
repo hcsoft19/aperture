@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
+import { RecordLink } from "@/components/layout/record-link";
 import { buttonVariants } from "@/components/ui/button";
 import { staffChartContext } from "@/features/patients/access";
 import { ChartMessage } from "@/features/patients/chart-message";
@@ -66,14 +68,12 @@ async function PatientChartContent({ params }: ChartPageProps) {
     <section className="flex max-w-2xl flex-col gap-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <Link href="/patients" className="text-sm font-medium text-primary">
-            Patients
-          </Link>
+          <BackLink href="/patients">Patients</BackLink>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">
             {patient.firstName} {patient.lastName}
           </h1>
         </div>
-        <Link href={`/patients/${patient.id}/edit`} className={buttonVariants({ size: "lg", variant: "outline" })}>
+        <Link href={`/patients/${patient.id}/edit`} className={buttonVariants({ size: "lg", variant: "outline", className: "w-full sm:w-auto" })}>
           Edit chart
         </Link>
       </div>
@@ -97,28 +97,28 @@ async function PatientChartContent({ params }: ChartPageProps) {
           ) : null}
         </div>
       ) : null}
-      <nav aria-label="Chart sections" className="flex flex-wrap gap-3">
+      <nav aria-label="Chart sections" className="scroll-row">
         <Link href={`/patients/${patient.id}/timeline`} className={buttonVariants({ size: "lg", variant: "outline" })}>Timeline</Link>
         <Link href={`/patients/${patient.id}/progress`} className={buttonVariants({ size: "lg", variant: "outline" })}>Progress</Link>
         <Link href={`/patients/${patient.id}/consent`} className={buttonVariants({ size: "lg", variant: "outline" })}>Consent</Link>
         <Link href={`/patients/${patient.id}/privacy`} className={buttonVariants({ size: "lg", variant: "outline" })}>Privacy</Link>
       </nav>
       {details.length > 0 ? (
-        <dl className="grid gap-3">
+        <dl className="grid gap-4 rounded-2xl bg-secondary px-4 py-4">
           {details.map(([label, value]) => (
             <div key={label}>
-              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dt className="text-base text-muted-foreground">{label}</dt>
               <dd className="text-base">{value}</dd>
             </div>
           ))}
         </dl>
       ) : null}
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg font-semibold">Treatments</h2>
           <Link
             href={`/patients/${patient.id}/treatments/new`}
-            className={buttonVariants({ size: "lg" })}
+            className={buttonVariants({ size: "lg", className: "w-full shrink-0 sm:w-auto" })}
           >
             Add treatment
           </Link>
@@ -129,15 +129,11 @@ async function PatientChartContent({ params }: ChartPageProps) {
           <ul className="flex flex-col gap-2">
             {treatments.map((treatment) => (
               <li key={treatment.id}>
-                <Link
+                <RecordLink
                   href={`/patients/${patient.id}/treatments/${treatment.id}`}
-                  className="flex min-h-11 flex-col justify-center rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10"
-                >
-                  <span className="font-medium">{treatment.name}</span>
-                  <span className="text-sm text-muted-foreground">
-                    {treatmentStatusLabel(treatment.status)} · {treatment.bodyArea}
-                  </span>
-                </Link>
+                  title={treatment.name}
+                  detail={`${treatmentStatusLabel(treatment.status)} · ${treatment.bodyArea}`}
+                />
               </li>
             ))}
           </ul>

@@ -67,7 +67,7 @@ export function ForgotPasswordForm() {
         ) : null}
       </div>
 
-      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+      <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? "Sending…" : "Send reset link"}
       </Button>
     </form>

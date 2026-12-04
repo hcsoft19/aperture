@@ -56,7 +56,7 @@ export function ProfileNameForm({ fullName }: ProfileNameFormProps) {
           </p>
         ) : null}
       </div>
-      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+      <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? "Saving…" : "Save name"}
       </Button>
     </form>

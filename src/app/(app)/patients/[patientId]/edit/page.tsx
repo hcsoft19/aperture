@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
 import { staffChartContext } from "@/features/patients/access";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { PatientForm } from "@/features/patients/patient-form";
@@ -46,9 +46,9 @@ async function EditChartContent({ params }: EditChartPageProps) {
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <Link href={`/patients/${patient.id}`} className="text-sm font-medium text-primary">
+        <BackLink href={`/patients/${patient.id}`}>
           {patient.firstName} {patient.lastName}
-        </Link>
+        </BackLink>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Edit chart</h1>
       </div>
       <PatientForm

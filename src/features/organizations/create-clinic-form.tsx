@@ -51,7 +51,7 @@ export function CreateClinicForm() {
           </p>
         ) : null}
       </div>
-      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+      <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? "Creating clinic…" : "Create clinic"}
       </Button>
     </form>

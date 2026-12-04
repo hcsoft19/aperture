@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
 import { getAllCatalogOptions } from "@/features/catalog/queries";
 import { staffChartContext } from "@/features/patients/access";
 import { ChartMessage } from "@/features/patients/chart-message";
@@ -85,9 +85,9 @@ async function NewTreatmentContent({ params, searchParams }: NewTreatmentPagePro
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <Link href={`/patients/${patient.id}`} className="text-base font-medium text-primary">
+        <BackLink href={`/patients/${patient.id}`}>
           {patient.firstName} {patient.lastName}
-        </Link>
+        </BackLink>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">New treatment</h1>
         {templateId && loaded?.status === "ready" ? (
           <p className="mt-2 max-w-md text-base leading-7 text-muted-foreground">

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
+import { BackLink } from "@/components/layout/back-link";
 import { getWorkspace } from "@/features/access/workspace";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { PROTOTYPE_STORAGE_LIMIT_BYTES } from "@/features/clinic-usage/usage";
@@ -39,6 +40,7 @@ async function Content() {
 
   return (
     <section className="flex max-w-xl flex-col gap-4">
+      <BackLink href="/clinic">Clinic</BackLink>
       <h1 className="text-3xl">Storage</h1>
       <p className="text-base">This clinic is on the prototype plan. Paid billing is not available.</p>
       <p className="text-base" role="status">

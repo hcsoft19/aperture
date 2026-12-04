@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
+
+import { BackLink } from "@/components/layout/back-link";
 
 import { staffChartContext } from "@/features/patients/access";
 import { ChartMessage } from "@/features/patients/chart-message";
@@ -71,12 +72,9 @@ async function PatientConsentContent({ params }: ConsentPageProps) {
       aria-labelledby="purpose-consent-heading"
     >
       <div>
-        <Link
-          href={`/patients/${patient.id}`}
-          className="text-base font-medium text-primary"
-        >
+        <BackLink href={`/patients/${patient.id}`}>
           {patient.firstName} {patient.lastName}
-        </Link>
+        </BackLink>
         <h1
           id="purpose-consent-heading"
           className="mt-2 text-2xl font-semibold tracking-tight"

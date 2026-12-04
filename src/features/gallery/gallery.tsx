@@ -152,9 +152,9 @@ export function ClinicGallery({
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex items-end justify-between gap-3">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-primary">{clinicName}</p>
+          <p className="text-base font-medium text-primary">{clinicName}</p>
           <h1 className="text-2xl font-semibold tracking-tight">Photographs</h1>
           <p className="mt-1 inline-flex items-center gap-2 text-base text-muted-foreground">
             <LockKeyhole aria-hidden="true" className="size-4" />
@@ -165,7 +165,7 @@ export function ClinicGallery({
           href="/capture"
           className={buttonVariants({
             size: "lg",
-            className: "shrink-0",
+            className: "w-full shrink-0 sm:w-auto",
           })}
         >
           <Camera aria-hidden="true" />
@@ -180,12 +180,12 @@ export function ClinicGallery({
               {page.total}
             </span>
           </h2>
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-base text-muted-foreground">
             <input
               type="checkbox"
               checked={continuous}
               onChange={(event) => setContinuous(event.target.checked)}
-              className="size-4 accent-primary"
+              className="size-5 accent-primary"
             />
             Continuous scroll
           </label>
@@ -194,7 +194,7 @@ export function ClinicGallery({
           type="button"
           size="lg"
           variant="outline"
-          className="mb-4"
+          className="mb-4 w-full sm:w-auto"
           aria-expanded={filtersOpen}
           onClick={() => setFiltersOpen((current) => !current)}
         >
@@ -244,7 +244,7 @@ export function ClinicGallery({
               type="submit"
               size="lg"
               variant="outline"
-              className="self-end"
+              className="w-full self-end sm:w-auto"
               disabled={pending}
             >
               <SlidersHorizontal aria-hidden="true" />
@@ -252,7 +252,7 @@ export function ClinicGallery({
             </Button>
           </div>
           <details className="mt-3 border-t border-border pt-1">
-            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-primary">
+            <summary className="min-h-11 cursor-pointer py-3 text-base font-medium text-primary">
               More filters · procedure, product, date & gender
             </summary>
             <div className="grid gap-4 pt-3 sm:grid-cols-2 xl:grid-cols-3">

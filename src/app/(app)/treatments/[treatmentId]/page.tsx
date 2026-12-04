@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/layout/back-link";
 import { getWorkspace } from "@/features/access/workspace";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { formatChartDate } from "@/features/patients/labels";
@@ -50,7 +50,7 @@ async function ReleasedTreatmentContent({ params }: ReleasedTreatmentPageProps) 
   return (
     <section className="flex max-w-2xl flex-col gap-6">
       <div>
-        <Link href="/treatments" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">Your treatments</Link>
+        <BackLink href="/treatments">Your treatments</BackLink>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">{treatment.name}</h1>
         <p className="mt-2 text-base text-muted-foreground">{treatment.clinicName}</p>
       </div>

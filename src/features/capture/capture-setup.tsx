@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { startCaptureAction } from "@/features/capture/actions";
 import type { CaptureTarget } from "@/features/capture/queries";
 
@@ -37,9 +39,14 @@ export function CaptureSetup({
 
   if (targets.length === 0) {
     return (
-      <p className="text-base leading-7 text-muted-foreground">
-        Add a treatment on a chart before starting a photography session.
-      </p>
+      <div className="flex max-w-xl flex-col items-start gap-4 rounded-2xl border border-dashed border-border bg-muted/40 px-5 py-8">
+        <p className="text-base leading-7 text-muted-foreground">
+          Add a treatment on a chart before starting a photography session.
+        </p>
+        <Link href="/patients" className={buttonVariants({ size: "lg" })}>
+          Open patients
+        </Link>
+      </div>
     );
   }
 
@@ -69,7 +76,7 @@ export function CaptureSetup({
         <Label htmlFor="capture-treatment">Treatment</Label>
         <select
           id="capture-treatment"
-          className="h-11 rounded-lg border border-input bg-transparent px-3 text-base"
+          className="min-h-11 w-full rounded-lg border border-input bg-card px-3 text-base"
           value={treatmentId}
           onChange={(event) => {
             setTreatmentId(event.target.value);
@@ -97,20 +104,33 @@ export function CaptureSetup({
           .toLowerCase()}
       </p>
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium">Session</legend>
-        <label className="flex min-h-11 items-center gap-3 text-base">
+        <legend className="text-base font-medium">Session</legend>
+        <label
+          className={cn(
+            "flex min-h-14 items-center gap-3 rounded-xl px-4 text-base ring-1 ring-foreground/10",
+            sessionType === "baseline" ? "bg-accent ring-primary" : "bg-card",
+          )}
+        >
           <input
             type="radio"
             name="session-type"
+            className="size-6"
             checked={sessionType === "baseline"}
             onChange={() => setSessionType("baseline")}
           />
           Baseline
         </label>
-        <label className="flex min-h-11 items-center gap-3 text-base">
+        <label
+          className={cn(
+            "flex min-h-14 items-center gap-3 rounded-xl px-4 text-base ring-1 ring-foreground/10",
+            sessionType === "follow_up" ? "bg-accent ring-primary" : "bg-card",
+            !selected?.hasBaseline && "opacity-60",
+          )}
+        >
           <input
             type="radio"
             name="session-type"
+            className="size-6"
             checked={sessionType === "follow_up"}
             disabled={!selected?.hasBaseline}
             onChange={() => setSessionType("follow_up")}
@@ -118,16 +138,16 @@ export function CaptureSetup({
           Follow-up
         </label>
         {selected && !selected.hasBaseline ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             A follow-up waits until this treatment has a finished baseline.
           </p>
         ) : null}
       </fieldset>
       {selected && !selected.hasConsent ? (
-        <label className="flex min-h-11 items-start gap-3 text-base">
+        <label className="flex min-h-14 items-start gap-3 rounded-xl bg-card px-4 py-3 text-base ring-1 ring-foreground/10">
           <input
             type="checkbox"
-            className="mt-1"
+            className="mt-1 size-6"
             checked={confirmConsent}
             onChange={(event) => setConfirmConsent(event.target.checked)}
           />
@@ -136,7 +156,7 @@ export function CaptureSetup({
           </span>
         </label>
       ) : null}
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? "Starting…" : "Start session"}
       </Button>
     </form>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Camera, Images, ShieldAlert, type LucideIcon } from "lucide-react";
+import { Camera, ChevronRight, Images, ShieldAlert, type LucideIcon } from "lucide-react";
 
 import {
   EMPTY_QUEUE_MESSAGE,
@@ -65,10 +65,11 @@ function QueueLink({ item }: { item: QueueItem }) {
   return (
     <Link
       href={item.href}
-      className="flex min-h-11 items-center gap-3 rounded-xl bg-card px-4 py-3 text-base leading-6 text-foreground ring-1 ring-foreground/10 transition-colors duration-200 hover:bg-secondary"
+      className="flex min-h-14 items-center gap-3 rounded-xl bg-card px-4 py-3 text-base leading-6 text-foreground ring-1 ring-foreground/10 transition-colors duration-200 hover:bg-secondary active:bg-secondary"
     >
       <Icon aria-hidden="true" className="size-5 shrink-0 text-primary" />
-      <span>{item.label}</span>
+      <span className="min-w-0 flex-1">{item.label}</span>
+      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-primary" />
     </Link>
   );
 }

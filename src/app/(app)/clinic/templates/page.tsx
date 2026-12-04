@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
+import { BackLink } from "@/components/layout/back-link";
 import { getWorkspace } from "@/features/access/workspace";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { listTreatmentTemplatesAction } from "@/features/treatment-templates/actions";
@@ -44,8 +45,9 @@ async function TreatmentTemplatesContent() {
   return (
     <div className="space-y-9">
       <header>
-        <p className="eyebrow mb-3 text-primary">Clinic library</p>
-        <h1 className="editorial-title text-4xl sm:text-5xl">Treatment templates</h1>
+        <BackLink href="/clinic">Clinic</BackLink>
+        <p className="eyebrow mt-4 mb-3 text-primary">Clinic library</p>
+        <h1 className="editorial-title text-3xl sm:text-5xl">Treatment templates</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
           Keep standard treatments for {workspace.activeMembership.organizationName}. A
           template starts a new draft for a patient. It does not change a treatment
