@@ -3,6 +3,7 @@
  * The photograph stays in this browser. Only model weights are downloaded.
  */
 
+import { CUTOUT_EDGE, drawPhoto, fittedCanvasSize, photoPixelSize, photoSources } from "../canvas-limits";
 import {
   CUTOUT_DOWNLOAD_MB,
   foregroundMask,
@@ -39,7 +40,11 @@ export class TransformersSegmentationAdapter implements SegmentationAdapter {
     this.session = null;
   }
 
-  async segment(image: ImageBitmap, signal?: AbortSignal): Promise<SegmentationResult> {
+  async segment(
+    image: ImageBitmap,
+    signal?: AbortSignal,
+    photo?: CanvasImageSource | null,
+  ): Promise<SegmentationResult> {
     if (signal?.aborted) return { ok: false, reason: "cancelled" };
     if (!this.session) {
       return { ok: false, reason: "model_load_failed", message: "The cutout model is not loaded." };
@@ -47,27 +52,28 @@ export class TransformersSegmentationAdapter implements SegmentationAdapter {
 
     const started = performance.now();
     try {
-      const canvas = new OffscreenCanvas(image.width, image.height);
-      const context = canvas.getContext("2d");
-      if (!context) {
-        return { ok: false, reason: "unsupported_device", message: "This device cannot read the photograph." };
-      }
-      context.drawImage(image, 0, 0);
-      const cutout = await this.session.remove(canvas);
+      const size = photoPixelSize(image, photo instanceof HTMLImageElement ? photo : null);
+      const fitted = fittedCanvasSize(size.width, size.height, CUTOUT_EDGE);
+      // Draw into a canvas mobile Safari can read. A full-size OffscreenCanvas stays blank there.
+      const drawn = drawPhoto(photoSources(image, photo), fitted.width, fitted.height);
+      if (signal?.aborted) return { ok: false, reason: "cancelled" };
+      const cutout = await this.session.remove(drawn.canvas);
       if (signal?.aborted) return { ok: false, reason: "cancelled" };
 
       return {
         ok: true,
-        mask: foregroundMask(cutout, image.width, image.height),
+        mask: foregroundMask(cutout, drawn.image.width, drawn.image.height),
         modelId: this.id,
         modelVersion: this.session.version,
         processingMs: Math.round(performance.now() - started),
       };
-    } catch {
+    } catch (error) {
       return {
         ok: false,
         reason: "processing_failed",
-        message: "The cutout could not be made on this device.",
+        message: error instanceof Error && error.message
+          ? error.message
+          : "The cutout could not be made on this device.",
       };
     }
   }

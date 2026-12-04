@@ -26,8 +26,10 @@ interface BackgroundToolProps {
   enabled: boolean;
   edit: BackgroundRemovalEdit;
   bitmap: ImageBitmap | null;
+  decodedPhoto?: HTMLImageElement | null;
   onChange: (edit: BackgroundRemovalEdit) => void;
   onPreviewReady: (result: RenderBackgroundResult | null) => void;
+  onReadError?: (message: string) => void;
   onActivity?: (activity: { label: string; progress: number } | null) => void;
 }
 
@@ -39,8 +41,10 @@ export function BackgroundTool({
   enabled,
   edit,
   bitmap,
+  decodedPhoto = null,
   onChange,
   onPreviewReady,
+  onReadError,
   onActivity,
 }: BackgroundToolProps) {
   const [processingState, setProcessingState] = useState<ProcessingState>("idle");
@@ -83,16 +87,21 @@ export function BackgroundTool({
       ? applyBrushCorrections(mask, edit.corrections)
       : mask;
 
-    const result = renderBackgroundRemoval({
-      source: bitmap,
-      mask: processedMask,
-      replacementColor: edit.replacementColor,
-      threshold: edit.threshold,
-      feather: edit.feather,
-    });
-
-    onPreviewReady(result);
-  }, [enabled, bitmap, mask, edit, onPreviewReady]);
+    try {
+      const result = renderBackgroundRemoval({
+        source: bitmap,
+        photo: decodedPhoto,
+        mask: processedMask,
+        replacementColor: edit.replacementColor,
+        threshold: edit.threshold,
+        feather: edit.feather,
+      });
+      onPreviewReady(result);
+    } catch (err) {
+      onPreviewReady(null);
+      onReadError?.(err instanceof Error ? err.message : "The photograph could not be read on this device.");
+    }
+  }, [decodedPhoto, enabled, bitmap, mask, edit, onPreviewReady, onReadError]);
 
   const refuseApproximateCutout = useCallback(() => {
     setMask(null);
@@ -139,7 +148,7 @@ export function BackgroundTool({
 
       setProcessingState("processing");
 
-      const result: SegmentationResult = await segment(bitmap, signal);
+      const result: SegmentationResult = await segment(bitmap, signal, decodedPhoto);
 
       if (signal.aborted) return;
 
@@ -166,7 +175,7 @@ export function BackgroundTool({
         setProcessingState("error");
       }
     }
-  }, [bitmap, edit, onChange, refuseApproximateCutout]);
+  }, [bitmap, decodedPhoto, edit, onChange, refuseApproximateCutout]);
 
   const handleCancel = useCallback(() => {
     if (abortControllerRef.current) {

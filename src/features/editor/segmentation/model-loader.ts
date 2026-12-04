@@ -162,7 +162,8 @@ export async function loadModel(
 
 export async function segment(
   image: ImageBitmap,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  photo?: CanvasImageSource | null,
 ): Promise<SegmentationResult> {
   if (!state.adapter || !state.adapter.isLoaded()) {
     return {
@@ -172,7 +173,7 @@ export async function segment(
     };
   }
 
-  return state.adapter.segment(image, signal);
+  return state.adapter.segment(image, signal, photo);
 }
 
 export function unloadModel(): void {

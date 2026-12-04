@@ -1,14 +1,24 @@
 /**
  * Background replacement renderer.
  *
- * Composites the original image foreground (determined by mask) over
- * a solid replacement color. Supports threshold and feather adjustments.
+ * Composites the photograph foreground (determined by mask) over a solid
+ * replacement color. The working image stays inside the mobile canvas limit.
  */
 
+import {
+  canvasToBlob,
+  createDrawingCanvas,
+  drawPhoto,
+  fittedCanvasSize,
+  photoPixelSize,
+  photoSources,
+  scaleMaskNearest,
+} from "./canvas-limits";
 import type { BackgroundRemovalEdit } from "./segmentation/types";
 
 export interface RenderBackgroundOptions {
-  source: ImageBitmap;
+  source: CanvasImageSource & { width: number; height: number };
+  photo?: HTMLImageElement | null;
   mask: ImageData;
   replacementColor: string;
   threshold: number;
@@ -36,22 +46,20 @@ function clamp(value: number, min: number, max: number): number {
 export function renderBackgroundRemoval(
   options: RenderBackgroundOptions
 ): RenderBackgroundResult {
-  const { source, mask, replacementColor, threshold, feather } = options;
-  const { width, height } = source;
-
-  const canvas = new OffscreenCanvas(width, height);
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-
-  if (!context) {
-    throw new Error("Could not create canvas context");
-  }
-
-  context.drawImage(source, 0, 0);
-  const sourceData = context.getImageData(0, 0, width, height);
+  const { source, photo, mask, replacementColor, threshold, feather } = options;
+  const size = photoPixelSize(source, photo);
+  const fitted = fittedCanvasSize(size.width, size.height);
+  const drawn = drawPhoto(photoSources(source, photo), fitted.width, fitted.height);
+  const { width, height } = drawn.image;
+  const sourceData = drawn.image;
 
   const bgColor = parseHexColor(replacementColor);
 
-  const processedMask = applyThresholdAndFeather(mask, threshold, feather);
+  const processedMask = applyThresholdAndFeather(
+    scaleMaskNearest(mask, width, height),
+    threshold,
+    feather * (width / size.width),
+  );
 
   const result = new ImageData(width, height);
 
@@ -257,28 +265,23 @@ export function applyBrushCorrections(
   return result;
 }
 
-export function createPreviewCanvas(
-  result: RenderBackgroundResult
-): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
-  canvas.width = result.width;
-  canvas.height = result.height;
-
-  const context = canvas.getContext("2d");
-  if (context) {
-    context.putImageData(result.imageData, 0, 0);
-  }
-
+export function createPreviewCanvas(result: RenderBackgroundResult): DrawingPreview {
+  const { canvas, context } = createDrawingCanvas(result.width, result.height);
+  // A canvas that has only received putImageData encodes as a blank JPEG on iOS.
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, result.width, result.height);
+  context.putImageData(result.imageData, 0, 0);
   return canvas;
 }
+
+type DrawingPreview = HTMLCanvasElement | OffscreenCanvas;
 
 export function createPreviewBlob(
   result: RenderBackgroundResult,
   mimeType: "image/jpeg" | "image/png" = "image/jpeg",
-  quality = 0.92
+  quality = 0.92,
 ): Promise<Blob | null> {
-  return new Promise((resolve) => {
-    const canvas = createPreviewCanvas(result);
-    canvas.toBlob(resolve, mimeType, quality);
-  });
+  const canvas = createPreviewCanvas(result);
+  if (canvas instanceof HTMLCanvasElement) return canvasToBlob(canvas, mimeType, quality);
+  return canvas.convertToBlob({ type: mimeType, quality });
 }
