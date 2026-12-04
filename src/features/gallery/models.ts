@@ -8,6 +8,11 @@ export const genderOptions = [
   { value: "self_described", label: "Self-described" },
   { value: "prefer_not_to_say", label: "Prefer not to say" },
 ] as const;
+
+export function genderLabel(value: string | null | undefined) {
+  if (!value) return "";
+  return genderOptions.find((option) => option.value === value)?.label ?? value.replaceAll("_", " ");
+}
 const dateFilter = z.union([z.literal(""), z.iso.date()]);
 export const defaultGalleryFilters = {
   search: "",

@@ -1,5 +1,10 @@
 -- Run against the seeded LOCAL Supabase database; every mutation rolls back.
+-- The demonstration clinics already have published profiles. This test uses
+-- Maison Lume's organization, so its public rows are removed inside the transaction.
 begin;
+delete from public.clinic_publication_permissions where organization_id='33333333-3333-4333-8333-333333333333';
+delete from public.clinic_showcase_results where organization_id='33333333-3333-4333-8333-333333333333';
+delete from public.clinic_profiles where organization_id='33333333-3333-4333-8333-333333333333';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 insert into public.clinic_profiles(organization_id,slug,display_name,introduction,phone)
@@ -14,8 +19,8 @@ insert into public.clinic_publication_permissions(result_id,organization_id,comp
 select '88888888-8888-4888-8888-888888888888','33333333-3333-4333-8333-333333333333',c.id,'SYNTHETIC-TEST-PERMISSION','11111111-1111-4111-8111-111111111111'
 from public.comparisons c join public.treatments t on t.id=c.treatment_id join public.patients p on p.id=t.patient_id where p.organization_id='33333333-3333-4333-8333-333333333333' limit 1;
 set local role anon;
-select 1/(case when count(*)=0 then 1 else 0 end) as drafts_hidden from public.clinic_profiles;
-select 1/(case when count(*)=0 then 1 else 0 end) as draft_results_hidden from public.clinic_showcase_results;
+select 1/(case when count(*)=0 then 1 else 0 end) as drafts_hidden from public.clinic_profiles where slug='rls-showcase-test';
+select 1/(case when count(*)=0 then 1 else 0 end) as draft_results_hidden from public.clinic_showcase_results where id='88888888-8888-4888-8888-888888888888';
 do $$ begin
  begin perform 1 from public.clinic_publication_permissions; raise exception 'TEST FAILED: anonymous permission record access';
  exception when insufficient_privilege then null; end;
@@ -33,7 +38,7 @@ select 1/(case when count(*)=0 then 1 else 0 end) as patient_cannot_read_permiss
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 update public.clinic_publication_permissions set revoked_at=now() where result_id='88888888-8888-4888-8888-888888888888';
 set local role anon;
-select 1/(case when count(*)=0 then 1 else 0 end) as revoked_result_hidden from public.clinic_showcase_results;
+select 1/(case when count(*)=0 then 1 else 0 end) as revoked_result_hidden from public.clinic_showcase_results where id='88888888-8888-4888-8888-888888888888';
 set local role authenticated;
 update public.clinic_profiles set slug='rls-showcase-renamed' where slug='rls-showcase-test';
 set local role anon;
@@ -41,5 +46,5 @@ select 1/(case when count(*)=1 then 1 else 0 end) as old_slug_reserved from publ
 set local role authenticated;
 update public.clinic_profiles set published=false where slug='rls-showcase-renamed';
 set local role anon;
-select 1/(case when count(*)=0 then 1 else 0 end) as offline_profile_hidden from public.clinic_profiles;
+select 1/(case when count(*)=0 then 1 else 0 end) as offline_profile_hidden from public.clinic_profiles where slug='rls-showcase-renamed';
 rollback;

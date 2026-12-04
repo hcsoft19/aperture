@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Columns2, Layers2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { galleryDate, type GalleryResult } from "./models";
+import { galleryDate, genderLabel, type GalleryResult } from "./models";
 
 export function ResultView({ result }: { result: GalleryResult }) {
   const [mode, setMode] = useState<"pair" | "slider" | "stack">(() =>
@@ -213,7 +213,7 @@ export function ResultView({ result }: { result: GalleryResult }) {
           <Detail label="Product / drug" value={result.product} />
           <Detail
             label="Patient gender"
-            value={result.patientGender?.replaceAll("_", " ") ?? ""}
+            value={genderLabel(result.patientGender)}
           />
           <Detail
             label="Uploaded"

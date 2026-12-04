@@ -56,10 +56,14 @@ npx supabase db reset
 
 Point `.env.local` at `http://127.0.0.1:54421` and the local publishable key from `npx supabase status`. Leave the secret key out of the file.
 
-The reset loads two synthetic local accounts, both with the password `local-demo-password`:
+The reset loads three fictional clinics. Every password is `local-demo-password`:
 
-- `ada.clinic@example.com` — clinic administrator of Example Aesthetic Studio
-- `blake.patient@example.com` — linked to the synthetic chart Sam Rivera
+- `ada.clinic@example.com` — Dr. Ada Moreau, administrator of Maison Lume (facial aesthetics)
+- `rafael.nunes@example.com` — Dr. Rafael Nunes, administrator of Nunes Dental Studio
+- `elena.vale@example.com` — Dr. Elena Vale, administrator of Vale Institute (aesthetic surgery)
+- `blake.patient@example.com` — patient portal for Blake Ellison at Maison Lume
+
+Public pages, after the media load below: `/clinics/maison-lume`, `/clinics/nunes-dental`, and `/clinics/vale-institute`. Other Clinic and Quinn Isolated stay outside those workspaces.
 
 That password is for the local database only. Do not reuse it on a hosted project, and do not reuse these accounts or this seed with real patients.
 
@@ -84,7 +88,7 @@ Auth site URL is the Vercel hostname above. Redirects include `/auth/callback` a
 
 ## Local demonstration photographs
 
-`local-photos/` holds synthetic front-facing before and after portraits for this machine only. The directory is gitignored. Do not commit or push those files, and do not treat them as patient records. A database reset does not put them back into Storage.
+`local-photos/investor/` holds fictional studio portraits, logos, and covers for the three demonstration clinics. The directory is gitignored. Do not commit or push those files, and do not treat them as patient records. Prepare them with `node scripts/prepare-investor-media.mjs` when the source portraits are on this machine, then after every database reset run `npm run demo:media`. A reset does not put the files back into Storage.
 
 ## Clinical data
 

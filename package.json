@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "demo:media": "node scripts/load-investor-media.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

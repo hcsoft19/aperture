@@ -109,29 +109,37 @@ Both local seed passwords are `local-demo-password`. These accounts are syntheti
 
 | Email | Role |
 | --- | --- |
-| `ada.clinic@example.com` | Clinic administrator of Example Aesthetic Studio |
-| `blake.patient@example.com` | Patient linked to Sam Rivera |
+| `ada.clinic@example.com` | Clinic administrator of Maison Lume |
+| `rafael.nunes@example.com` | Clinic administrator of Nunes Dental Studio |
+| `elena.vale@example.com` | Clinic administrator of Vale Institute |
+| `blake.patient@example.com` | Patient linked to Blake Ellison |
+| `sofia.almeida@example.com` | Patient linked to Sofia Almeida |
+| `clara.vidal@example.com` | Patient linked to Clara Vidal |
+
+Professionals Marina Costa, Lucia Pires, and Mateo Alves sign in with `marina.costa@example.com`, `lucia.pires@example.com`, and `mateo.alves@example.com`.
 
 Stable seed ids:
 
 | Record | Id |
 | --- | --- |
-| Ada | `11111111-1111-4111-8111-111111111111` |
-| Blake | `22222222-2222-4222-8222-222222222222` |
-| Example Aesthetic Studio | `33333333-3333-4333-8333-333333333333` |
-| Sam Rivera | `44444444-4444-4444-8444-444444444444` |
+| Ada Moreau | `11111111-1111-4111-8111-111111111111` |
+| Blake Ellison account | `22222222-2222-4222-8222-222222222222` |
+| Maison Lume | `33333333-3333-4333-8333-333333333333` |
+| Blake Ellison chart | `44444444-4444-4444-8444-444444444444` |
 | Other Clinic | `55555555-5555-4555-8555-555555555555` |
 | Quinn Isolated | `66666666-6666-4666-8666-666666666666` |
+| Nunes Dental Studio | `d0000000-0000-4000-8000-0000000000d1` |
+| Vale Institute | `e0000000-0000-4000-8000-0000000000e1` |
 
-Quinn belongs to Other Clinic and must stay hidden from Example Aesthetic Studio. The facial protocol `FACE_STANDARD` version 1 is `10000000-0000-4000-8000-000000000001`, with angles `front`, `left_45`, `right_45`, `left_90`, and `right_90`. Left and right mean the patient's left and right.
+Quinn belongs to Other Clinic and must stay hidden from Maison Lume, Nunes Dental Studio, and Vale Institute. The facial protocol `FACE_STANDARD` version 1 is `10000000-0000-4000-8000-000000000001`, with angles `front`, `left_45`, `right_45`, `left_90`, and `right_90`. Left and right mean the patient's left and right. Dental photographs use `DENTAL_STANDARD`. Public demonstration pages are `/clinics/maison-lume`, `/clinics/nunes-dental`, and `/clinics/vale-institute`. Search indexing is off for those pages.
 
 Local-only records created after the seed, including extra users, sessions, invitations, and Storage objects, disappear on `db reset`. Do not treat those ids as part of the source.
 
 ## Local photographs
 
-`local-photos/before-front.jpg` and `local-photos/after-front.jpg` are synthetic studio portraits of a fictional person. They are the local before and after pair for the front angle. The directory is listed in `.gitignore`. Do not commit it, do not push it, and do not copy the files into `public/` or `supabase/seed.sql`.
+`local-photos/investor/` holds fictional studio portraits for the seeded before-and-after cases, plus logos and covers. The directory is listed in `.gitignore`. Do not commit it, do not push it, and do not copy the files into `public/` or `supabase/seed.sql`.
 
-On this machine those two files are also the objects behind Sam Rivera's uploaded front baseline and front follow-up in the local `clinical-photos` bucket. The comparison of that pair is shared with Blake. A database reset removes that link. Put the files back through the capture flow, or upload them to the private bucket and store the hash, dimensions, and size on the photo row. Do not bypass immutability in application code. The shortest side must be at least 1000 pixels, the file must be JPEG, PNG, or WebP, and it must be at most 10 MB.
+Those files are the objects behind the seeded clinical photographs and the public showcase images. A database reset removes the Storage objects. Put them back with `npm run demo:media` after `node scripts/prepare-investor-media.mjs` has written the directory. The photo rows already store the hash, dimensions, and size. Do not bypass immutability in application code. The shortest side must be at least 1000 pixels, the file must be JPEG, PNG, or WebP, and it must be at most 10 MB. Public showcase copies are WebP.
 
 Do not download or store photographs of a real patient. The landing page's committed file `public/demo-portraits.png` is a separate fictional marketing illustration. It is not a clinical photograph and it is not stored in the private bucket.
 

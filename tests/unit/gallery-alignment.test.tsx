@@ -186,4 +186,11 @@ describe("gallery comparison view", () => {
     expect(screen.queryByText("Before")).not.toBeInTheDocument();
     expect(screen.getByText("After")).toBeInTheDocument();
   });
+
+  it("shows the patient gender in plain language", () => {
+    render(
+      <ResultView result={{ ...comparison(saved), patientGender: "non_binary" }} />,
+    );
+    expect(screen.getByText("Non-binary")).toBeInTheDocument();
+  });
 });
