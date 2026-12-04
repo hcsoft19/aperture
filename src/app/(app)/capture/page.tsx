@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { staffChartContext } from "@/features/patients/access";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { CaptureSetup } from "@/features/capture/capture-setup";
-import { listCaptureTargets } from "@/features/capture/queries";
+import { listCaptureDirectory } from "@/features/capture/queries";
 
 export const metadata: Metadata = {
   title: "Capture",
@@ -38,8 +38,8 @@ async function CaptureContent({ searchParams }: CapturePageProps) {
     );
   }
 
-  const [targets, params] = await Promise.all([
-    listCaptureTargets(access.organizationId),
+  const [directory, params] = await Promise.all([
+    listCaptureDirectory(access.organizationId),
     searchParams,
   ]);
   const treatment = typeof params.treatment === "string" ? params.treatment : undefined;
@@ -49,10 +49,14 @@ async function CaptureContent({ searchParams }: CapturePageProps) {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Guided capture</h1>
         <p className="mt-2 max-w-prose text-base leading-7 text-muted-foreground">
-          Each treatment can use a clinic guideline, a shared series, or no guideline. You can change that choice during the session.
+          Find the patient and treatment, or add them here. Each treatment can use a clinic guideline, a shared series, or no guideline.
         </p>
       </div>
-      <CaptureSetup targets={targets} initialTreatmentId={treatment} />
+      <CaptureSetup
+        targets={directory.targets}
+        patients={directory.patients}
+        initialTreatmentId={treatment}
+      />
     </section>
   );
 }

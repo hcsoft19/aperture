@@ -38,6 +38,7 @@ async function requireStaffClinic() {
 
 export async function createPatientAction(
   values: PatientValues,
+  destination?: "capture",
 ): Promise<ChartActionResult> {
   const parsed = patientSchema.safeParse(values);
 
@@ -78,6 +79,10 @@ export async function createPatientAction(
 
   revalidatePath("/home");
   revalidatePath("/patients");
+  revalidatePath("/capture");
+  if (destination === "capture") {
+    redirect(`/patients/${data.id}/treatments/new?from=capture`);
+  }
   redirect(`/patients/${data.id}`);
 }
 
@@ -133,6 +138,7 @@ export async function createTreatmentAction(
   patientId: string,
   values: TreatmentValues,
   followUpDays?: number | null,
+  destination?: "capture",
 ): Promise<ChartActionResult> {
   const parsed = treatmentSchema.safeParse(values);
   const plannedFollowUp = plannedFollowUpDays(followUpDays);
@@ -227,6 +233,10 @@ export async function createTreatmentAction(
 
   revalidatePath("/home");
   revalidatePath(`/patients/${patientId}`);
+  revalidatePath("/capture");
+  if (destination === "capture") {
+    redirect(`/capture?treatment=${data.id}`);
+  }
   redirect(`/patients/${patientId}/treatments/${data.id}`);
 }
 

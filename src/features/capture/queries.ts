@@ -37,6 +37,16 @@ export type CaptureTarget = {
   hasBaseline: boolean;
 };
 
+export type CapturePatient = {
+  patientId: string;
+  patientName: string;
+};
+
+export type CaptureDirectory = {
+  targets: CaptureTarget[];
+  patients: CapturePatient[];
+};
+
 export type CapturePhotoQuality = {
   status: "good" | "warning" | "poor" | "unavailable";
   instruction: string;
@@ -77,9 +87,9 @@ export type CaptureSessionView = {
 
 const CONSENT_PURPOSE = "Clinical photography";
 
-export async function listCaptureTargets(
+export async function listCaptureDirectory(
   organizationId: string,
-): Promise<CaptureTarget[]> {
+): Promise<CaptureDirectory> {
   const supabase = await createClient();
   const [patientsResult, baselinesResult] = await Promise.all([
     supabase
@@ -106,24 +116,32 @@ export async function listCaptureTargets(
   );
   const guidelines = await listGuidelineChoices(organizationId);
 
-  return (patientsResult.data ?? []).flatMap((patient) => {
+  const patients: CapturePatient[] = [];
+  const targets: CaptureTarget[] = [];
+
+  for (const patient of patientsResult.data ?? []) {
     const hasConsent = (patient.consents ?? []).some(
       (consent) =>
         consent.purpose === CONSENT_PURPOSE && consent.revoked_at === null,
     );
     const patientName = `${patient.first_name} ${patient.last_name}`;
-    return (patient.treatments ?? []).map((treatment) => ({
-      treatmentId: treatment.id,
-      treatmentName: treatment.name,
-      protocolCode: treatment.protocol_code,
-      protocolName: guidelineLabel(treatment.protocol_code, guidelines),
-      bodyArea: treatment.body_area,
-      patientId: patient.id,
-      patientName,
-      hasConsent,
-      hasBaseline: baselines.has(treatment.id),
-    }));
-  });
+    patients.push({ patientId: patient.id, patientName });
+    for (const treatment of patient.treatments ?? []) {
+      targets.push({
+        treatmentId: treatment.id,
+        treatmentName: treatment.name,
+        protocolCode: treatment.protocol_code,
+        protocolName: guidelineLabel(treatment.protocol_code, guidelines),
+        bodyArea: treatment.body_area,
+        patientId: patient.id,
+        patientName,
+        hasConsent,
+        hasBaseline: baselines.has(treatment.id),
+      });
+    }
+  }
+
+  return { targets, patients };
 }
 
 export async function getCaptureProtocol(

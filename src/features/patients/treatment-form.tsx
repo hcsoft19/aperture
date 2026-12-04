@@ -38,6 +38,7 @@ type TreatmentFormProps = {
   submitLabel: string;
   pendingLabel: string;
   plannedFollowUp?: { days: number | null };
+  destination?: "capture";
 };
 
 export function TreatmentForm({
@@ -49,6 +50,7 @@ export function TreatmentForm({
   submitLabel,
   pendingLabel,
   plannedFollowUp,
+  destination,
 }: TreatmentFormProps) {
   const [message, setMessage] = useState<string | null>(null);
   const [followUpInput, setFollowUpInput] = useState(
@@ -83,9 +85,12 @@ export function TreatmentForm({
       followUpDays = parsedFollowUp.days;
     }
 
-    const result = plannedFollowUp
-      ? await createTreatmentAction(patientId, values, followUpDays)
-      : await createTreatmentAction(patientId, values);
+    const result = await createTreatmentAction(
+      patientId,
+      values,
+      plannedFollowUp ? followUpDays : null,
+      destination,
+    );
     if (result?.status === "error") {
       setMessage(result.message);
     }

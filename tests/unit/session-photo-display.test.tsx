@@ -52,10 +52,11 @@ it("defaults to follow-up when a baseline already exists, without starting anoth
       ]}
     />,
   );
+  expect(screen.queryByRole("radio", { name: "Follow-up" })).not.toBeInTheDocument();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /Existing case/ }));
   expect(screen.getByRole("radio", { name: "Follow-up" })).toBeChecked();
-  await userEvent
-    .setup()
-    .selectOptions(screen.getByLabelText("Treatment"), "new");
+  await user.click(screen.getByRole("button", { name: /New case/ }));
   expect(screen.getByRole("radio", { name: "Baseline" })).toBeChecked();
 });
 it("opens a larger private photo from a completed session", () => {

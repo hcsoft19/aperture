@@ -19,6 +19,7 @@ type PatientFormProps = {
   defaultValues: PatientValues;
   submitLabel: string;
   pendingLabel: string;
+  destination?: "capture";
 };
 
 export function PatientForm({
@@ -26,6 +27,7 @@ export function PatientForm({
   defaultValues,
   submitLabel,
   pendingLabel,
+  destination,
 }: PatientFormProps) {
   const [message, setMessage] = useState<string | null>(null);
   const form = useForm<PatientValues>({
@@ -37,7 +39,7 @@ export function PatientForm({
     setMessage(null);
     const result = patientId
       ? await updatePatientAction(patientId, values)
-      : await createPatientAction(values);
+      : await createPatientAction(values, destination);
     if (result?.status === "error") {
       setMessage(result.message);
     }

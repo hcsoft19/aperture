@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 type NewTreatmentPageProps = {
   params: Promise<{ patientId: string }>;
-  searchParams: Promise<{ template?: string | string[] }>;
+  searchParams: Promise<{ template?: string | string[]; from?: string | string[] }>;
 };
 
 const emptyTreatment = {
@@ -52,6 +52,7 @@ async function NewTreatmentContent({ params, searchParams }: NewTreatmentPagePro
 
   const [{ patientId }, query] = await Promise.all([params, searchParams]);
   const templateId = templateQueryId(query.template);
+  const fromCapture = query.from === "capture";
 
   if (!isUuid(patientId)) {
     return <ChartMessage title="New treatment" message="This chart is not available." />;
@@ -88,10 +89,15 @@ async function NewTreatmentContent({ params, searchParams }: NewTreatmentPagePro
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <BackLink href={`/patients/${patient.id}`}>
-          {patient.firstName} {patient.lastName}
+        <BackLink href={fromCapture ? "/capture" : `/patients/${patient.id}`}>
+          {fromCapture ? "Capture" : `${patient.firstName} ${patient.lastName}`}
         </BackLink>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">New treatment</h1>
+        {fromCapture ? (
+          <p className="mt-2 max-w-md text-base leading-7 text-muted-foreground">
+            Saving returns to capture with this treatment ready to photograph.
+          </p>
+        ) : null}
         {templateId && loaded?.status === "ready" ? (
           <p className="mt-2 max-w-md text-base leading-7 text-muted-foreground">
             Started from {loaded.template.name}. Saving creates a new treatment and leaves
@@ -119,6 +125,7 @@ async function NewTreatmentContent({ params, searchParams }: NewTreatmentPagePro
         plannedFollowUp={
           templateValues ? { days: templateValues.followUpDays } : undefined
         }
+        destination={fromCapture ? "capture" : undefined}
       />
     </section>
   );
