@@ -182,18 +182,76 @@ export function PhotoEditor({
     );
   }
 
+  async function storePresentation(revisionIdToStore: string, mimeType: "image/jpeg" | "image/png", download: boolean) {
+    if (!bitmap) return { ok: false as const, message: "The edit could not be saved." };
+    const presentation = await cutoutSource(bitmap, edit, backgroundPreview, cutoutUrl);
+    let rendered: Awaited<ReturnType<typeof renderEditBlob>>;
+    try {
+      rendered = await renderEditBlob(presentation.source, edit, mimeType);
+    } finally {
+      presentation.release();
+    }
+    if (download) {
+      const url = URL.createObjectURL(rendered.blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `presentation-edit.${mimeType === "image/png" ? "png" : "jpg"}`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    }
+    const prepared = await prepareDerivativeAction({
+      photoId,
+      revisionId: revisionIdToStore,
+      mimeType,
+      width: rendered.width,
+      height: rendered.height,
+      fileSize: rendered.blob.size,
+    });
+    if (!prepared.ok) return prepared;
+    const uploaded = await createClient()
+      .storage.from("photo-derivatives")
+      .upload(prepared.storagePath, rendered.blob, { contentType: mimeType, upsert: false });
+    if (uploaded.error) {
+      return { ok: false as const, message: download ? "The download is ready, but the treatment could not show this edit." : "The edit was saved, but the treatment could not show it yet." };
+    }
+    return finalizeDerivativeAction({
+      photoId,
+      revisionId: revisionIdToStore,
+      mimeType,
+      width: rendered.width,
+      height: rendered.height,
+      fileSize: rendered.blob.size,
+      derivativeId: prepared.derivativeId,
+      storagePath: prepared.storagePath,
+    });
+  }
+
+  async function saveRevision() {
+    const result = await saveRevisionAction({ photoId, edit });
+    if (!result.ok) {
+      setMessage(result.message);
+      return null;
+    }
+    setSaved(JSON.stringify(edit));
+    setRevisionId(result.revisionId);
+    return result.revisionId;
+  }
+
   async function save() {
     setBusy(true);
     setMessage("");
     try {
-      const result = await saveRevisionAction({ photoId, edit });
-      setMessage(result.message);
-      if (result.ok) {
-        setSaved(JSON.stringify(edit));
-        setRevisionId(result.revisionId);
+      const revision = dirty || !revisionId ? await saveRevision() : revisionId;
+      if (!revision) return null;
+      if (!bitmap) {
+        setMessage("Edit saved. The original photograph is unchanged.");
         router.refresh();
+        return revision;
       }
-      return result.ok ? result.revisionId : null;
+      const stored = await storePresentation(revision, "image/jpeg", false);
+      setMessage(stored.ok ? "Edit saved. The treatment shows this photograph. The original is unchanged." : stored.message);
+      router.refresh();
+      return revision;
     } catch {
       setMessage("The edit could not be saved.");
       return null;
@@ -207,51 +265,11 @@ export function PhotoEditor({
     setBusy(true);
     setMessage("");
     try {
-      const currentRevision = dirty || !revisionId ? await save() : revisionId;
+      const currentRevision = dirty || !revisionId ? await saveRevision() : revisionId;
       if (!currentRevision) return;
-      const presentation = await cutoutSource(bitmap, edit, backgroundPreview, cutoutUrl);
-      let rendered: Awaited<ReturnType<typeof renderEditBlob>>;
-      try {
-        rendered = await renderEditBlob(presentation.source, edit, mimeType);
-      } finally {
-        presentation.release();
-      }
-      const url = URL.createObjectURL(rendered.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `presentation-edit.${mimeType === "image/png" ? "png" : "jpg"}`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-      const prepared = await prepareDerivativeAction({
-        photoId,
-        revisionId: currentRevision,
-        mimeType,
-        width: rendered.width,
-        height: rendered.height,
-        fileSize: rendered.blob.size,
-      });
-      if (!prepared.ok) {
-        setMessage(prepared.message);
-        return;
-      }
-      const uploaded = await createClient()
-        .storage.from("photo-derivatives")
-        .upload(prepared.storagePath, rendered.blob, { contentType: mimeType, upsert: false });
-      if (uploaded.error) {
-        setMessage("The download is ready, but the clinic copy could not be stored.");
-        return;
-      }
-      const stored = await finalizeDerivativeAction({
-        photoId,
-        revisionId: currentRevision,
-        mimeType,
-        width: rendered.width,
-        height: rendered.height,
-        fileSize: rendered.blob.size,
-        derivativeId: prepared.derivativeId,
-        storagePath: prepared.storagePath,
-      });
-      setMessage(stored.message);
+      const stored = await storePresentation(currentRevision, mimeType, true);
+      setMessage(stored.ok ? "Edit saved. The treatment shows this photograph. The original is unchanged." : stored.message);
+      router.refresh();
     } catch {
       setMessage("The export could not be prepared.");
     } finally {
@@ -388,7 +406,6 @@ export function PhotoEditor({
   const stageBackground = edit.canvas.background === "original" ? "#E6E6E6" : edit.canvas.background;
   const display = showOriginal ? emptyEdit() : edit;
   const canDownload = Boolean(bitmap) && !dirty && Boolean(revisionId) && !busy;
-  const sheetOpen = tool !== "look" || optionsOpen;
 
   return (
     <section className="fixed inset-x-0 top-[calc(4.25rem+env(safe-area-inset-top))] bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-col gap-3 overflow-hidden bg-background px-3 pt-2 lg:static lg:inset-auto lg:z-auto lg:grid lg:h-auto lg:min-h-[calc(100dvh-8rem)] lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-4 lg:overflow-visible lg:bg-transparent lg:px-0 lg:pt-0">
@@ -567,14 +584,11 @@ export function PhotoEditor({
         </div>
       </div>
       <div className="flex flex-col gap-3">
-        {tool === "look" && !optionsOpen ? (
-          <button type="button" className="min-h-11 w-full rounded-xl border bg-card px-3 text-base font-medium" onClick={() => setOptionsOpen(true)}>
-            Photograph options
-          </button>
-        ) : null}
-        {sheetOpen ? (
+        {tool === "look" ? (
           <div className="flex max-h-[34dvh] flex-col gap-3 overflow-y-auto rounded-2xl bg-card p-3 ring-1 ring-foreground/10 lg:max-h-[calc(100dvh-16rem)]">
-            {tool === "look" ? (
+            <SizeControl label="Zoom" value={edit.view.zoom} min={1} max={3} step={0.01} onChange={(zoom) => patch((current) => ({ ...current, view: { ...current.view, zoom } }))} />
+            <button type="button" className="min-h-11 self-start rounded-md border px-3 text-base" onClick={() => patch((current) => ({ ...current, view: { zoom: 1, panX: 0, panY: 0 } }))}>Reset zoom</button>
+            {optionsOpen ? (
               <div className="flex flex-col gap-3">
                 <button type="button" className="min-h-11 self-start rounded-md px-3 text-base font-medium" onClick={() => setOptionsOpen(false)}>
                   Close options
@@ -593,9 +607,7 @@ export function PhotoEditor({
                 >
                   {showOriginal ? "Showing original" : "Show original"}
                 </button>
-                <p className="text-base text-muted-foreground">Press and hold the photograph to compare it with the original.</p>
-                <SizeControl label="Zoom" value={edit.view.zoom} min={1} max={3} step={0.01} onChange={(zoom) => patch((current) => ({ ...current, view: { ...current.view, zoom } }))} />
-                <button type="button" className="min-h-11 self-start rounded-md border px-3 text-base" onClick={() => patch((current) => ({ ...current, view: { zoom: 1, panX: 0, panY: 0 } }))}>Reset zoom</button>
+                <p className="text-base text-muted-foreground">Press and hold the photograph to compare it with the original. Pinch or drag with two fingers to zoom and pan.</p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Canvas background">
                   {canvasBackgrounds.map((color) => (
                     <button key={color} type="button" aria-pressed={edit.canvas.background === color} className="min-h-11 rounded-md border px-3 text-base" onClick={() => patch((current) => ({ ...current, canvas: { ...current.canvas, background: color } }))}>{backgroundLabel[color]}</button>
@@ -608,7 +620,15 @@ export function PhotoEditor({
                   {canDownload ? null : <p className="text-base text-muted-foreground">Save the edit, then download it.</p>}
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <button type="button" className="min-h-11 w-full rounded-xl border bg-card px-3 text-base font-medium" onClick={() => setOptionsOpen(true)}>
+                Photograph options
+              </button>
+            )}
+          </div>
+        ) : null}
+        {tool !== "look" ? (
+          <div className="flex max-h-[34dvh] flex-col gap-3 overflow-y-auto rounded-2xl bg-card p-3 ring-1 ring-foreground/10 lg:max-h-[calc(100dvh-16rem)]">
             {tool === "cover" ? (
               <>
                 <div className="flex flex-wrap gap-2">

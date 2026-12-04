@@ -133,6 +133,9 @@ export function layoutEdit(sourceWidth: number, sourceHeight: number, edit: Edit
     presentationEdited:
       !full ||
       edit.image.rotation !== 0 ||
+      edit.view.zoom !== 1 ||
+      edit.view.panX !== 0 ||
+      edit.view.panY !== 0 ||
       pad !== 0 ||
       edit.canvas.background !== "original" ||
       masks.length > 0 ||

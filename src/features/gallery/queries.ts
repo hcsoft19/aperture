@@ -123,6 +123,32 @@ async function presentRows(
     for (const item of data ?? [])
       if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
   }
+  const photoIds = [
+    ...new Set(
+      rows.flatMap((row) => [row.before_photo_id, row.after_photo_id]).filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const editedUrls = new Map<string, string>();
+  if (photoIds.length) {
+    const { data: derivatives } = await supabase
+      .from("photo_derivatives")
+      .select("photo_id, storage_path, created_at")
+      .in("photo_id", photoIds)
+      .order("created_at", { ascending: false });
+    const latest = new Map<string, string>();
+    for (const derivative of derivatives ?? []) {
+      if (!latest.has(derivative.photo_id)) latest.set(derivative.photo_id, derivative.storage_path);
+    }
+    const editedPaths = [...latest.values()];
+    if (editedPaths.length) {
+      const { data } = await supabase.storage.from("photo-derivatives").createSignedUrls(editedPaths, 900);
+      const byPath = new Map((data ?? []).flatMap((item) => (item.path && item.signedUrl ? [[item.path, item.signedUrl] as const] : [])));
+      for (const [photoId, storagePath] of latest) {
+        const url = byPath.get(storagePath);
+        if (url) editedUrls.set(photoId, url);
+      }
+    }
+  }
   return rows.flatMap((row) =>
     row.id && row.created_at && row.before_path
       ? [
@@ -153,7 +179,7 @@ async function presentRows(
             alignment: galleryAlignment(row.alignment),
             before: {
               photoId: row.before_photo_id,
-              url: urls.get(row.before_path) ?? null,
+              url: (row.before_photo_id ? editedUrls.get(row.before_photo_id) : undefined) ?? urls.get(row.before_path) ?? null,
               sessionId: row.before_session_id,
               date: row.before_date ?? row.created_at,
               width: row.before_width,
@@ -161,7 +187,7 @@ async function presentRows(
             },
             after: {
               photoId: row.after_photo_id,
-              url: row.after_path ? (urls.get(row.after_path) ?? null) : null,
+              url: (row.after_photo_id ? editedUrls.get(row.after_photo_id) : undefined) ?? (row.after_path ? (urls.get(row.after_path) ?? null) : null),
               sessionId: row.after_session_id,
               date: row.after_date ?? row.created_at,
               width: row.after_width,

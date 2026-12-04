@@ -94,6 +94,9 @@ export function presentationEdited(edit: EditDocument) {
   return (
     !fullCrop ||
     edit.image.rotation !== 0 ||
+    edit.view.zoom !== 1 ||
+    edit.view.panX !== 0 ||
+    edit.view.panY !== 0 ||
     edit.canvas.padding !== 0 ||
     edit.canvas.background !== "original" ||
     edit.privacyMasks.length > 0 ||

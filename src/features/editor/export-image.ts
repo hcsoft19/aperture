@@ -36,6 +36,10 @@ export async function renderEditBlob(
   context.fillStyle = layout.background;
   context.fillRect(0, 0, layout.width, layout.height);
   context.save();
+  context.translate(layout.width / 2 + edit.view.panX * layout.width * 0.4, layout.height / 2 + edit.view.panY * layout.height * 0.4);
+  context.scale(edit.view.zoom, edit.view.zoom);
+  context.translate(-layout.width / 2, -layout.height / 2);
+  context.save();
   context.translate(layout.image.x, layout.image.y);
   context.rotate((layout.image.rotation * Math.PI) / 180);
   context.drawImage(source, -size.width / 2, -size.height / 2);
@@ -49,6 +53,7 @@ export async function renderEditBlob(
     context.fillRect(0, 0, mask.width, mask.height);
     context.restore();
   }
+  context.restore();
 
   const labelSize = 16;
   if (layout.presentationEdited && edit.canvas.padding >= labelSize) {

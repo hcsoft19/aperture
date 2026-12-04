@@ -4,6 +4,7 @@ export type SessionPhotograph = {
   id: string;
   sessionId: string;
   angleName: string;
+  edited?: boolean;
 };
 export function SessionPhotographs({
   photos,
@@ -47,9 +48,9 @@ export function SessionPhotographs({
                 sizes="(min-width: 768px) 640px, 100vw"
                 className="object-contain"
               />
-              {index === 0 ? (
+              {photo.edited || index === 0 ? (
                 <span className="absolute top-3 left-3 rounded-full bg-card/95 px-3 py-1 text-sm font-medium text-primary">
-                  Uploaded photograph
+                  {photo.edited ? "Edited photograph" : "Uploaded photograph"}
                 </span>
               ) : null}
             </div>

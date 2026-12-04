@@ -227,7 +227,7 @@ export async function listTreatmentPhotographs(
   const { data, error } = await db
     .from("photos")
     .select(
-      "id,session_id,photography_angles(name,sort_order),photo_sessions!inner(treatment_id,treatments!inner(patients!inner(organization_id)))",
+      "id,session_id,photography_angles(name,sort_order),photo_derivatives(id),photo_sessions!inner(treatment_id,treatments!inner(patients!inner(organization_id)))",
     )
     .eq("upload_status", "uploaded")
     .eq("photo_sessions.treatment_id", treatmentId)
@@ -244,6 +244,7 @@ export async function listTreatmentPhotographs(
         sessionId: photo.session_id,
         angleName: angle?.name ?? "Saved photograph",
         sortOrder: angle?.sort_order ?? 0,
+        edited: (photo.photo_derivatives ?? []).length > 0,
       };
     })
     .sort((a, b) => a.sortOrder - b.sortOrder);

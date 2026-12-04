@@ -33,9 +33,16 @@ export async function GET(
       .maybeSingle();
     if (error || !data)
       return new Response("Not available", { status: 404, headers });
-    const image = await db.storage
-      .from("clinical-photos")
-      .download(data.storage_path);
+    const edited = await db
+      .from("photo_derivatives")
+      .select("storage_path, created_at")
+      .eq("photo_id", photoId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const image = edited.data
+      ? await db.storage.from("photo-derivatives").download(edited.data.storage_path)
+      : await db.storage.from("clinical-photos").download(data.storage_path);
     if (image.error || !image.data)
       return new Response("Preview unavailable", { status: 503, headers });
     const bytes = await sharp(Buffer.from(await image.data.arrayBuffer()), {

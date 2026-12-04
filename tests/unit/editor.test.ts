@@ -56,6 +56,13 @@ describe("photo edits", () => {
     expect(presentationEdited(edit)).toBe(true);
   });
 
+  it("marks zoom and pan as part of the saved presentation", () => {
+    const edit = emptyEdit();
+    edit.view.zoom = 1.4;
+    expect(presentationEdited(edit)).toBe(true);
+    expect(layoutEdit(100, 200, edit).presentationEdited).toBe(true);
+  });
+
   it("keeps an untouched photograph unmarked", () => {
     const edit = emptyEdit();
     const layout = layoutEdit(100, 200, edit);

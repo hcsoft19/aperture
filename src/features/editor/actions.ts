@@ -172,5 +172,6 @@ export async function finalizeDerivativeAction(input: z.infer<typeof finalizeSch
       presentationEdited: true,
     },
   });
-  return { ok: true as const, message: "Export saved in the private clinic library." };
+  revalidatePath("/patients", "layout");
+  return { ok: true as const, message: "Edit saved. The treatment shows this photograph. The original is unchanged." };
 }
