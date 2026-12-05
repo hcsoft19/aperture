@@ -401,16 +401,14 @@ export async function preparePhotoAction(
     };
   }
 
-  if (parsed.data.referencePhotoId) {
-    const referenceOk =
-      context.sessionType === "follow_up" &&
-      (await referenceMatches(
-        supabase,
-        parsed.data.referencePhotoId,
-        parsed.data.angleId,
-        context.treatmentId,
-      ));
-    if (!referenceOk) {
+  if (parsed.data.referencePhotoId && parsed.data.angleId) {
+    const referenceOk = await referenceMatches(
+      supabase,
+      parsed.data.referencePhotoId,
+      parsed.data.angleId,
+      context.treatmentId,
+    );
+    if (!referenceOk || context.sessionType !== "follow_up") {
       return {
         status: "error",
         message: "The reference photograph is not available.",
@@ -455,7 +453,7 @@ export async function preparePhotoAction(
     mime_type: parsed.data.mimeType,
     file_size_bytes: parsed.data.fileSizeBytes,
     sha256: parsed.data.sha256,
-    reference_photo_id: parsed.data.referencePhotoId,
+    reference_photo_id: parsed.data.angleId ? parsed.data.referencePhotoId : null,
     camera_facing: parsed.data.cameraFacing,
     overlay_opacity: parsed.data.overlayOpacity,
     upload_status: "pending",
@@ -771,19 +769,19 @@ async function loadDraft(
 async function referenceMatches(
   supabase: Awaited<ReturnType<typeof createClient>>,
   photoId: string,
-  angleId: string | null,
+  angleId: string,
   treatmentId: string,
 ) {
-  let query = supabase
+  const { data, error } = await supabase
     .from("photos")
     .select("id, photo_sessions!inner(treatment_id, session_type, status)")
     .eq("id", photoId)
+    .eq("angle_id", angleId)
     .eq("upload_status", "uploaded")
     .eq("photo_sessions.treatment_id", treatmentId)
     .eq("photo_sessions.session_type", "baseline")
-    .eq("photo_sessions.status", "completed");
-  query = angleId ? query.eq("angle_id", angleId) : query.is("angle_id", null);
-  const { data, error } = await query.maybeSingle();
+    .eq("photo_sessions.status", "completed")
+    .maybeSingle();
 
   return !error && Boolean(data);
 }
