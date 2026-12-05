@@ -277,4 +277,36 @@ describe("capture visit labels", () => {
     expect(screen.getByText("Photograph 1 of 1 in this follow-up")).toBeInTheDocument();
     expect(screen.getByText(/another angle of this follow-up visit/)).toBeInTheDocument();
   });
+
+  it("shows the baseline behind a follow-up and hides it from the photograph", async () => {
+    const user = userEvent.setup();
+    render(
+      <CaptureWizard
+        session={{
+          ...session,
+          sessionType: "follow_up",
+          references: [{ id: "base", angleId: "front", previewUrl: "/baseline.jpg", quality: null }],
+        }}
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Baseline photograph" })).toHaveAttribute("src", "/baseline.jpg");
+    await user.click(screen.getByRole("button", { name: "Hide previous photograph" }));
+    expect(screen.queryByRole("img", { name: "Baseline photograph" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show previous photograph" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows the baseline behind an unguided follow-up in capture order", () => {
+    render(
+      <CaptureWizard
+        session={{
+          ...session,
+          sessionType: "follow_up",
+          protocol: null,
+          references: [{ id: "base", angleId: null, previewUrl: "/baseline.jpg", capturedAt: "2026-01-01T00:00:00Z", quality: null }],
+        }}
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Baseline photograph" })).toHaveAttribute("src", "/baseline.jpg");
+    expect(screen.getByRole("button", { name: "Hide previous photograph" })).toBeInTheDocument();
+  });
 });

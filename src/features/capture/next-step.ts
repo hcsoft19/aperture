@@ -123,6 +123,24 @@ export function savedVisitStep(input: {
   };
 }
 
+export function referenceForCapture<T extends { angleId: string | null; capturedAt?: string | null }>(input: {
+  unguided: boolean;
+  angleId: string | null;
+  savedCount: number;
+  references: T[];
+}): T | null {
+  if (!input.unguided) {
+    return input.references.find((item) => item.angleId === input.angleId) ?? null;
+  }
+  const ordered = [...input.references].sort((left, right) =>
+    (left.capturedAt ?? "").localeCompare(right.capturedAt ?? ""),
+  );
+  if (ordered.length === 0) {
+    return null;
+  }
+  return ordered[Math.min(Math.max(input.savedCount, 0), ordered.length - 1)] ?? null;
+}
+
 export function photographEditHref(patientId: string, photoId: string, returnTo: string) {
   return `/patients/${patientId}/photos/${photoId}/edit?from=${encodeURIComponent(returnTo)}`;
 }

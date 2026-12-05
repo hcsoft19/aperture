@@ -285,6 +285,7 @@ export async function startFollowUpFromTreatmentAction(input: {
   }
 
   revalidatePath("/capture");
+  revalidatePath("/home");
   revalidatePath(`/patients/${treatment.patient_id}/treatments/${treatment.id}`);
   redirect(`/capture/${session.id}`);
 }
@@ -400,14 +401,16 @@ export async function preparePhotoAction(
     };
   }
 
-  if (parsed.data.referencePhotoId && parsed.data.angleId) {
-    const referenceOk = await referenceMatches(
-      supabase,
-      parsed.data.referencePhotoId,
-      parsed.data.angleId,
-      context.treatmentId,
-    );
-    if (!referenceOk || context.sessionType !== "follow_up") {
+  if (parsed.data.referencePhotoId) {
+    const referenceOk =
+      context.sessionType === "follow_up" &&
+      (await referenceMatches(
+        supabase,
+        parsed.data.referencePhotoId,
+        parsed.data.angleId,
+        context.treatmentId,
+      ));
+    if (!referenceOk) {
       return {
         status: "error",
         message: "The reference photograph is not available.",
@@ -621,6 +624,7 @@ export async function finishCaptureAction(input: {
 
   revalidatePath(`/capture/${parsed.data.sessionId}`);
   revalidatePath(`/patients/${context.patientId}`);
+  revalidatePath(`/patients/${context.patientId}/treatments/${context.treatmentId}`);
   revalidatePath("/patients", "layout");
   revalidatePath("/home");
   revalidatePath("/clinic");
@@ -767,19 +771,19 @@ async function loadDraft(
 async function referenceMatches(
   supabase: Awaited<ReturnType<typeof createClient>>,
   photoId: string,
-  angleId: string,
+  angleId: string | null,
   treatmentId: string,
 ) {
-  const { data, error } = await supabase
+  let query = supabase
     .from("photos")
     .select("id, photo_sessions!inner(treatment_id, session_type, status)")
     .eq("id", photoId)
-    .eq("angle_id", angleId)
     .eq("upload_status", "uploaded")
     .eq("photo_sessions.treatment_id", treatmentId)
     .eq("photo_sessions.session_type", "baseline")
-    .eq("photo_sessions.status", "completed")
-    .maybeSingle();
+    .eq("photo_sessions.status", "completed");
+  query = angleId ? query.eq("angle_id", angleId) : query.is("angle_id", null);
+  const { data, error } = await query.maybeSingle();
 
   return !error && Boolean(data);
 }

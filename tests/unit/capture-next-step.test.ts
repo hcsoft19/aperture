@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { savedVisitStep, treatmentCaptureNext } from "@/features/capture/next-step";
+import { referenceForCapture, savedVisitStep, treatmentCaptureNext } from "@/features/capture/next-step";
 
 const treatmentId = "treatment-1";
 
@@ -56,6 +56,30 @@ describe("saved photograph next step", () => {
       primaryLabel: "Finish baseline",
       secondaryLabel: "Add another photograph",
     });
+  });
+
+  it("matches a guided follow-up to the newest baseline of that angle", () => {
+    const match = referenceForCapture({
+      unguided: false,
+      angleId: "front",
+      savedCount: 0,
+      references: [
+        { angleId: "front", capturedAt: "2026-02-01T00:00:00Z", id: "newer" },
+        { angleId: "front", capturedAt: "2026-01-01T00:00:00Z", id: "older" },
+        { angleId: "left", capturedAt: "2026-03-01T00:00:00Z", id: "other" },
+      ],
+    });
+    expect(match?.id).toBe("newer");
+  });
+
+  it("matches an unguided follow-up to the baseline photograph in the same order", () => {
+    const references = [
+      { angleId: null, capturedAt: "2026-02-01T00:00:00Z", id: "second" },
+      { angleId: null, capturedAt: "2026-01-01T00:00:00Z", id: "first" },
+    ];
+    expect(referenceForCapture({ unguided: true, angleId: null, savedCount: 0, references })?.id).toBe("first");
+    expect(referenceForCapture({ unguided: true, angleId: null, savedCount: 1, references })?.id).toBe("second");
+    expect(referenceForCapture({ unguided: true, angleId: null, savedCount: 4, references })?.id).toBe("second");
   });
 
   it("sends a guided baseline to the next angle of the same visit", () => {

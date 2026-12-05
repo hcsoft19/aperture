@@ -26,7 +26,7 @@ import { SessionReview } from "@/features/photo-intelligence/completeness/sessio
 import { SetupSuggestions } from "@/features/photo-intelligence/setup-suggestions";
 import { GuidelineSelect } from "@/features/guidelines/guideline-select";
 import type { GuidelineChoice } from "@/features/guidelines/model";
-import { photographEditHref, savedVisitStep } from "@/features/capture/next-step";
+import { photographEditHref, referenceForCapture, savedVisitStep } from "@/features/capture/next-step";
 import { sameVisitExplanation, savedAngleMessage, sessionTypeLabel, sessionVisitPhrase } from "@/features/patients/labels";
 import { createClient } from "@/lib/supabase/client";
 
@@ -81,7 +81,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
   const [reviewAssessment, setReviewAssessment] = useState<CaptureAssessment | null>(null);
   const [overrideReason, setOverrideReason] = useState("");
   const [guidanceOn, setGuidanceOn] = useState(session.guidanceEnabled);
-  const [showPreviousPhotograph, setShowPreviousPhotograph] = useState(false);
+  const [showPreviousPhotograph, setShowPreviousPhotograph] = useState(true);
   const [savedHold, setSavedHold] = useState<{ photoId: string; previewUrl: string | null; angleName: string } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -89,10 +89,15 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
   const angle = angles[angleIndex];
   const pose = free ? "open" : (angle?.pose ?? "front");
   const reviewChecks = checksFor(free, pose);
-  const reference = session.references.find((item) => item.angleId === angle?.id) ?? null;
+  const uploadedCount = session.photos.length;
+  const reference = referenceForCapture({
+    unguided: free,
+    angleId: angle?.id ?? null,
+    savedCount: uploadedCount,
+    references: session.references,
+  });
   const alreadySaved = angle ? saved.has(angle.id) : false;
   const locked = session.status !== "draft";
-  const uploadedCount = session.photos.length;
   const guidanceActive = guidanceEnabled && guidanceOn && !free;
   const baseline = reference?.quality?.faceCenterX != null && reference.quality.faceCenterY != null && reference.quality.faceWidth != null
     ? { centerX: reference.quality.faceCenterX, centerY: reference.quality.faceCenterY, width: reference.quality.faceWidth }
@@ -412,7 +417,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
               onClick={() => {
                 resetReview();
                 releaseHold();
-                setShowPreviousPhotograph(false);
+                setShowPreviousPhotograph(true);
                 setAngleIndex(index);
               }}
               className={
@@ -454,7 +459,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={reference.previewUrl}
-                alt=""
+                alt="Baseline photograph"
                 className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-45"
               />
             ) : null}
@@ -466,19 +471,19 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
             )}
           </>
         ) : null}
+        {reference?.previewUrl && !pendingFile && !savedPhoto && !locked && !alreadySaved ? (
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            className="absolute bottom-3 left-1/2 z-10 w-[min(100%-1.5rem,20rem)] -translate-x-1/2 bg-card/95"
+            aria-pressed={showPreviousPhotograph}
+            onClick={() => setShowPreviousPhotograph((current) => !current)}
+          >
+            {showPreviousPhotograph ? "Hide previous photograph" : "Show previous photograph"}
+          </Button>
+        ) : null}
       </div>
-      {reference?.previewUrl && !pendingFile && !savedPhoto && !locked && !alreadySaved ? (
-        <Button
-          type="button"
-          size="lg"
-          variant="outline"
-          className="w-full"
-          aria-pressed={showPreviousPhotograph}
-          onClick={() => setShowPreviousPhotograph((current) => !current)}
-        >
-          {showPreviousPhotograph ? "Hide previous photograph" : "Show previous photograph"}
-        </Button>
-      ) : null}
       {cameraMessage && !pendingFile && !savedPhoto ? (
         <p className="text-base text-muted-foreground" role="status">
           {cameraMessage}
@@ -614,7 +619,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
       )}
       {free ? null : (
       <div className="grid grid-cols-2 gap-3">
-        <Button type="button" size="lg" variant="outline" className="w-full" disabled={angleIndex === 0} onClick={() => { resetReview(); releaseHold(); setShowPreviousPhotograph(false); setAngleIndex((current) => current - 1); }}>
+        <Button type="button" size="lg" variant="outline" className="w-full" disabled={angleIndex === 0} onClick={() => { resetReview(); releaseHold(); setShowPreviousPhotograph(true); setAngleIndex((current) => current - 1); }}>
           Previous
         </Button>
         <Button
@@ -623,7 +628,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
           variant="outline"
           className="w-full"
           disabled={angleIndex >= angles.length - 1}
-          onClick={() => { resetReview(); releaseHold(); setShowPreviousPhotograph(false); setAngleIndex((current) => current + 1); }}
+          onClick={() => { resetReview(); releaseHold(); setShowPreviousPhotograph(true); setAngleIndex((current) => current + 1); }}
         >
           Next photograph
         </Button>

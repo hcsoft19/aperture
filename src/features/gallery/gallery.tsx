@@ -467,7 +467,7 @@ export function ClinicGallery({
               <p className="mx-auto mt-3 max-w-md text-base leading-7 text-muted-foreground">
                 {hasFilters
                   ? "Try a different treatment or clear the filters to explore the full collection."
-                  : "Finish a baseline and follow-up, then save their comparison. It will appear in your clinic’s collection automatically."}
+                  : "Finish a session and it appears here. Release controls what the patient can open. A follow-up of the same view becomes a before-and-after comparison."}
               </p>
               <Link
                 href="/capture"
