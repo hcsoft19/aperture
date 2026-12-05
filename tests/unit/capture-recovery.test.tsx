@@ -50,7 +50,7 @@ vi.mock("@/features/capture/guidance/sample", () => ({
         exposure: 0.5,
         stability: 1,
       },
-      instruction: "Hold still. The image looks soft.",
+      instruction: "Hold the phone still. The picture is too soft.",
     },
     luminance: null,
   })),
@@ -198,7 +198,7 @@ describe("capture error recovery", () => {
     render(<CaptureWizard session={unguided} guidanceEnabled />);
     await user.upload(screen.getByLabelText("Use a saved photograph"), new File(["pixels"], "photo.jpg", { type: "image/jpeg" }));
     expect(await screen.findByRole("img", { name: "Review of photograph" })).toBeInTheDocument();
-    expect(screen.queryByText("Hold still. The image looks soft.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hold the phone still. The picture is too soft.")).not.toBeInTheDocument();
     expect(assessSource).not.toHaveBeenCalled();
     const save = screen.getByRole("button", { name: "Use this photograph" });
     expect(save).toBeDisabled();

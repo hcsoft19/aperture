@@ -31,7 +31,7 @@ describe("recommend", () => {
       model: null,
       items: [
         { code: "face_missing", text: "Move the face into the guide." },
-        { code: "blur", text: "Hold still. The image looks soft." },
+        { code: "blur", text: "Hold the phone still. The picture is too soft." },
       ],
     });
   });
@@ -153,7 +153,7 @@ describe("recommend", () => {
       available: true,
       source: "heuristic",
       model: null,
-      items: [{ code: "blur", text: "Hold still. The image looks soft." }],
+      items: [{ code: "blur", text: "Hold the phone still. The picture is too soft." }],
     });
   });
 });
@@ -178,7 +178,7 @@ describe("RecommendationList", () => {
           model: null,
           items: [
             { code: "face_missing", text: "Move the face into the guide." },
-            { code: "blur", text: "Hold still. The image looks soft." },
+            { code: "blur", text: "Hold the phone still. The picture is too soft." },
           ],
         },
       }),
@@ -188,7 +188,7 @@ describe("RecommendationList", () => {
     const items = screen.getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual([
       "Move the face into the guide.",
-      "Hold still. The image looks soft.",
+      "Hold the phone still. The picture is too soft.",
     ]);
   });
 });

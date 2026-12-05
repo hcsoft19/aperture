@@ -38,24 +38,41 @@ export function luminanceFromRgba(rgba: Uint8ClampedArray) {
   return pixels;
 }
 
+// A focused phone portrait of a face scores about 0.3 or higher.
+// Only a clearly soft frame falls below this. Smooth skin is not blur.
+const BLUR_LIMIT = 0.08;
+
 export function sharpnessScore(pixels: Uint8Array, width: number) {
-  if (width < 2 || pixels.length < width) {
+  const height = Math.floor(pixels.length / width);
+  if (width < 3 || height < 3) {
     return null;
   }
-  let total = 0;
+  let sum = 0;
+  let sumSq = 0;
   let count = 0;
-  for (let index = 0; index < pixels.length; index += 2) {
-    if (index % width === width - 1) {
-      continue;
+  const yStep = height > 80 ? 2 : 1;
+  const xStep = width > 80 ? 2 : 1;
+  for (let y = 1; y < height - 1; y += yStep) {
+    const row = y * width;
+    for (let x = 1; x < width - 1; x += xStep) {
+      const index = row + x;
+      const lap =
+        pixels[index] * 4 -
+        pixels[index - 1] -
+        pixels[index + 1] -
+        pixels[index - width] -
+        pixels[index + width];
+      sum += lap;
+      sumSq += lap * lap;
+      count += 1;
     }
-    const next = pixels[index + 1];
-    if (next === undefined) {
-      continue;
-    }
-    total += Math.abs(pixels[index] - next);
-    count += 1;
   }
-  return count === 0 ? null : round(total / count / 255);
+  if (count === 0) {
+    return null;
+  }
+  const mean = sum / count;
+  const variance = Math.max(0, sumSq / count - mean * mean);
+  return round(Math.min(1, variance / 400));
 }
 
 export function exposureScore(pixels: Uint8Array) {
@@ -106,10 +123,8 @@ export function assessCapture(input: AssessCaptureInput): CaptureAssessment {
     }
   }
 
-  if (input.sharpness !== null) {
-    if (input.sharpness < 0.03) {
-      warnings.push("blur");
-    }
+  if (input.sharpness !== null && input.sharpness < BLUR_LIMIT) {
+    warnings.push("blur");
   }
   if (input.exposure !== null) {
     if (input.exposure < 0.18) {
@@ -191,7 +206,7 @@ function instructionFor(warnings: GuidanceWarning[]) {
     return "Center the face in the guide.";
   }
   if (warnings.includes("blur")) {
-    return "Hold still. The image looks soft.";
+    return "Hold the phone still. The picture is too soft.";
   }
   if (warnings.includes("exposure_dark")) {
     return "Add light. The image looks dark.";
@@ -208,7 +223,17 @@ function instructionFor(warnings: GuidanceWarning[]) {
   if (warnings.includes("detector_unavailable")) {
     return "Automatic framing is unavailable. Use the guide and the checklist.";
   }
-  return "The framing looks ready.";
+  return "The face is in the guide and the picture is clear.";
+}
+
+export function guidanceTakeCue(status: GuidanceStatus) {
+  if (status === "good") {
+    return "Ready to take";
+  }
+  if (status === "poor") {
+    return "Not ready yet";
+  }
+  return "You can still take it";
 }
 
 function round(value: number) {

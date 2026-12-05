@@ -32,7 +32,7 @@ export function useLiveGuidance(input: {
       if (!video || video.videoWidth < 2 || stopped) {
         return;
       }
-      const width = 192;
+      const width = 256;
       const height = Math.max(2, Math.round((video.videoHeight / video.videoWidth) * width));
       void assessSource({
         source: video,

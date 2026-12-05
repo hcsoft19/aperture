@@ -15,6 +15,7 @@ import {
   preparePhotoAction,
   setSessionGuidelineAction,
 } from "@/features/capture/actions";
+import { guidanceTakeCue } from "@/features/capture/guidance/analyze";
 import { assessSource } from "@/features/capture/guidance/sample";
 import type { CaptureAssessment } from "@/features/capture/guidance/schema";
 import { useLiveGuidance } from "@/features/capture/guidance/use-live-guidance";
@@ -490,9 +491,19 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
         </p>
       ) : null}
       {guidanceActive && !pendingFile && !savedPhoto && liveAssessment ? (
-        <p className="text-base" role="status">
-          {liveAssessment.instruction}
-        </p>
+        <div className="flex flex-col gap-1" role="status">
+          <p className="text-base font-medium">{guidanceTakeCue(liveAssessment.status)}</p>
+          <p className="text-base text-muted-foreground">{liveAssessment.instruction}</p>
+          {liveAssessment.status === "poor" ? (
+            <p className="text-base text-muted-foreground">
+              Capture still takes the picture. Write a short reason only if you keep one that is not ready.
+            </p>
+          ) : liveAssessment.status === "warning" ? (
+            <p className="text-base text-muted-foreground">You can take the photograph now.</p>
+          ) : (
+            <p className="text-base text-muted-foreground">Tap Capture.</p>
+          )}
+        </div>
       ) : null}
       {free && !pendingFile && session.photos.length > 0 ? (
         <ul className="scroll-row" aria-label="Saved photographs">
@@ -555,9 +566,10 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
       ) : pendingFile ? (
         <div className="flex flex-col gap-3">
           {reviewAssessment ? (
-            <p className="text-base" role="status">
-              {reviewAssessment.instruction}
-            </p>
+            <div className="flex flex-col gap-1" role="status">
+              <p className="text-base font-medium">{guidanceTakeCue(reviewAssessment.status)}</p>
+              <p className="text-base text-muted-foreground">{reviewAssessment.instruction}</p>
+            </div>
           ) : null}
           {reviewAssessment?.status === "poor" ? (
             <label className="flex flex-col gap-2 text-base font-medium" htmlFor="override-reason">
@@ -566,7 +578,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
                 id="override-reason"
                 value={overrideReason}
                 onChange={(event) => setOverrideReason(event.target.value)}
-                placeholder="Required when guidance asks for a retake."
+                placeholder="Write a short reason to keep this photograph, or tap Retake."
               />
             </label>
           ) : null}

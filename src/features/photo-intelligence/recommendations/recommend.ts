@@ -6,7 +6,7 @@ const SETUP_TIPS = [
   { code: "face_too_large", text: "Move back so the whole face fits the guide." },
   { code: "face_off_center", text: "Center the face in the guide." },
   { code: "pose_mismatch", text: "Turn to match this angle, then center the face in the guide." },
-  { code: "blur", text: "Hold still. The image looks soft." },
+  { code: "blur", text: "Hold the phone still. The picture is too soft." },
   { code: "unstable", text: "Hold the camera steady." },
   { code: "exposure_dark", text: "Add light. The image looks dark." },
   { code: "exposure_bright", text: "Reduce the light. The image looks bright." },
