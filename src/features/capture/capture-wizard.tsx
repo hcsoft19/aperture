@@ -84,6 +84,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
   const [overrideReason, setOverrideReason] = useState("");
   const [guidanceOn, setGuidanceOn] = useState(session.guidanceEnabled);
   const [showPreviousPhotograph, setShowPreviousPhotograph] = useState(true);
+  const [showAngleHelp, setShowAngleHelp] = useState(false);
   const [savedHold, setSavedHold] = useState<{ photoId: string; previewUrl: string | null; angleName: string } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -472,7 +473,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
                 className="absolute top-1/2 h-[68%] w-[52%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-white/80"
                 style={{ left: faceGuideLeft(pose) }}
               />
-              <AngleGuide pose={pose} name={angle?.name ?? "This angle"} />
+              {showAngleHelp ? <AngleGuide pose={pose} name={angle?.name ?? "This angle"} /> : null}
             </div>
             )}
           </>
@@ -499,6 +500,18 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
           </Button>
         ) : null}
       </div>
+      {pose !== "open" && !pendingFile && !savedPhoto ? (
+        <Button
+          type="button"
+          size="lg"
+          variant="outline"
+          className="w-full"
+          aria-pressed={showAngleHelp}
+          onClick={() => setShowAngleHelp((current) => !current)}
+        >
+          {showAngleHelp ? "Hide angle help" : "Show angle help"}
+        </Button>
+      ) : null}
       {!pendingFile && !savedPhoto && !savedHold && !locked && !alreadySaved ? (
         <p className="text-base text-muted-foreground sm:hidden">Tap the picture to take the photograph.</p>
       ) : null}

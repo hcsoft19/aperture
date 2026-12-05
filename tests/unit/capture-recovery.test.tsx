@@ -248,10 +248,19 @@ describe("capture visit labels", () => {
     expect(edit).toBeEnabled();
   });
 
-  it("says later photographs in an open baseline belong to that same visit", () => {
+  it("says later photographs in an open baseline belong to that same visit", async () => {
+    const user = userEvent.setup();
     render(<CaptureWizard session={session} />);
+    expect(screen.queryByRole("img", { name: "Angle guide for Front" })).not.toBeInTheDocument();
+    const showAngleHelp = screen.getByRole("button", { name: "Show angle help" });
+    expect(showAngleHelp).toHaveAttribute("aria-pressed", "false");
+    await user.click(showAngleHelp);
     expect(screen.getByRole("img", { name: "Angle guide for Front" })).toBeInTheDocument();
     expect(screen.getByText("The patient faces the camera. The nose points at the lens.")).toBeInTheDocument();
+    const hideAngleHelp = screen.getByRole("button", { name: "Hide angle help" });
+    expect(hideAngleHelp).toHaveAttribute("aria-pressed", "true");
+    await user.click(hideAngleHelp);
+    expect(screen.queryByRole("img", { name: "Angle guide for Front" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Take photograph" })).toBeInTheDocument();
     expect(screen.getByText("Tap the picture to take the photograph.")).toBeInTheDocument();
     expect(screen.getByText("Baseline", { exact: true })).toBeInTheDocument();
@@ -273,6 +282,7 @@ describe("capture visit labels", () => {
       screen.getByText("Front is saved in this baseline. The next angle is another photograph of the same visit."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Front · saved" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show angle help" })).not.toBeInTheDocument();
   });
 
   it("labels an open follow-up as its own visit", () => {
@@ -312,5 +322,6 @@ describe("capture visit labels", () => {
     );
     expect(screen.getByRole("img", { name: "Baseline photograph" })).toHaveAttribute("src", "/baseline.jpg");
     expect(screen.getByRole("button", { name: "Hide previous photograph" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show angle help" })).not.toBeInTheDocument();
   });
 });
