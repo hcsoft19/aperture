@@ -573,7 +573,11 @@ function ResultCard({
         <span className="absolute inset-x-3 bottom-3 rounded-xl bg-card/95 px-3 py-2">
           <span className="block text-base font-medium">{result.treatmentName}</span>
           <span className="block text-sm text-muted-foreground">
-            {result.patientName} · {result.angleName}
+            {result.entryKind === "session"
+              ? `Cover photograph · ${result.angleName}`
+              : result.entryKind === "clinical"
+                ? `${result.patientName} · Before and after · ${result.angleName}`
+                : `${result.patientName} · ${result.angleName}`}
           </span>
         </span>
       </div>

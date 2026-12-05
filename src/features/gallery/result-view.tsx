@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Columns2, Layers2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { SliderAdjustToggle, sliderAdjustClass } from "@/components/slider-adjust";
 import { galleryDate, galleryPhotoTransform, genderLabel, type GalleryResult } from "./models";
 
 export function ResultView({ result }: { result: GalleryResult }) {
@@ -12,6 +13,7 @@ export function ResultView({ result }: { result: GalleryResult }) {
     result.alignment.layout === "side_by_side" ? "pair" : result.alignment.layout,
   );
   const [split, setSplit] = useState(50);
+  const [slidersOn, setSlidersOn] = useState(false);
   const treatmentUrl = `/patients/${result.patientId}/treatments/${result.treatmentId}`;
   const beforeTransform = galleryPhotoTransform(result.alignment, "before");
   const afterTransform = galleryPhotoTransform(result.alignment, "after");
@@ -64,9 +66,9 @@ export function ResultView({ result }: { result: GalleryResult }) {
               className="h-auto max-h-[70vh] w-full rounded-xl bg-muted object-contain"
             />
             <figcaption className="mt-4 text-base leading-7 text-muted-foreground">
-              {result.angleName} · {galleryDate(result.before.date)}. Your
-              session photographs are saved. Open the treatment to view all
-              photographs and continue the follow-up.
+              {result.angleName} · {galleryDate(result.before.date)}. This is the
+              cover photograph from the newest finished session. The other
+              photographs stay on the treatment.
             </figcaption>
           </figure>
         ) : result.isPlate && result.before.url ? (
@@ -166,6 +168,7 @@ export function ResultView({ result }: { result: GalleryResult }) {
                 </span>
               ) : null}
             </div>
+            <SliderAdjustToggle id={`result-sliders-${result.id}`} checked={slidersOn} onChange={setSlidersOn} />
             <label
               className="mt-4 block text-base font-medium"
               htmlFor={`result-split-${result.id}`}
@@ -178,11 +181,12 @@ export function ResultView({ result }: { result: GalleryResult }) {
               min="0"
               max="100"
               value={split}
+              disabled={!slidersOn}
               onChange={(event) => setSplit(Number(event.target.value))}
-              className="min-h-11 w-full accent-primary"
+              className={sliderAdjustClass(slidersOn)}
             />
             <p className="text-sm text-muted-foreground">
-              Move the slider or use the arrow keys. Alignment applies to the
+              Turn on Adjust with sliders, then move the slider or use the arrow keys. Alignment applies to the
               after photo only.
             </p>
           </div>

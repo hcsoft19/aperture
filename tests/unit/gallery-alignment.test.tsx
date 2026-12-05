@@ -174,10 +174,15 @@ describe("gallery comparison view", () => {
     });
   });
 
-  it("hides a corner label when the wipe covers that photograph", () => {
+  it("hides a corner label when the wipe covers that photograph", async () => {
+    const user = userEvent.setup();
     render(<ResultView result={comparison(saved)} />);
     expect(screen.getByText("After").className).toContain("left-3");
     expect(screen.getByText("Before").className).toContain("right-3");
+    const split = screen.getByRole("slider", { name: "Compare before and after" });
+    expect(split).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "Adjust with sliders" }));
+    expect(split).toBeEnabled();
 
     fireEvent.change(screen.getByRole("slider", { name: "Compare before and after" }), {
       target: { value: "0" },

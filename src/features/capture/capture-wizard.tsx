@@ -15,6 +15,7 @@ import {
   preparePhotoAction,
   setSessionGuidelineAction,
 } from "@/features/capture/actions";
+import { AngleGuide, faceGuideLeft } from "@/features/capture/angle-guide";
 import { guidanceTakeCue } from "@/features/capture/guidance/analyze";
 import { assessSource } from "@/features/capture/guidance/sample";
 import type { CaptureAssessment } from "@/features/capture/guidance/schema";
@@ -467,10 +468,23 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
             {pose === "open" ? null : (
             <div className="pointer-events-none absolute inset-0">
               <div className="absolute top-[8%] left-1/2 h-[84%] w-px -translate-x-1/2 bg-white/80" />
-              <div className="absolute top-1/2 left-1/2 h-[68%] w-[52%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-white/80" />
+              <div
+                className="absolute top-1/2 h-[68%] w-[52%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-white/80"
+                style={{ left: faceGuideLeft(pose) }}
+              />
+              <AngleGuide pose={pose} name={angle?.name ?? "This angle"} />
             </div>
             )}
           </>
+        ) : null}
+        {!pendingFile && !savedPhoto && !savedHold && !locked && !alreadySaved ? (
+          <button
+            type="button"
+            className="absolute inset-0 z-[1] sm:hidden"
+            aria-label="Take photograph"
+            disabled={Boolean(cameraMessage)}
+            onClick={() => void captureFrame()}
+          />
         ) : null}
         {reference?.previewUrl && !pendingFile && !savedPhoto && !locked && !alreadySaved ? (
           <Button
@@ -485,6 +499,9 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
           </Button>
         ) : null}
       </div>
+      {!pendingFile && !savedPhoto && !savedHold && !locked && !alreadySaved ? (
+        <p className="text-base text-muted-foreground sm:hidden">Tap the picture to take the photograph.</p>
+      ) : null}
       {cameraMessage && !pendingFile && !savedPhoto ? (
         <p className="text-base text-muted-foreground" role="status">
           {cameraMessage}

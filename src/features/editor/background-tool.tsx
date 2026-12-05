@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sliderAdjustClass } from "@/components/slider-adjust";
 import { ColorPicker } from "./color-picker";
 import {
   DEFAULT_BACKGROUND_REMOVAL,
@@ -23,6 +24,7 @@ import {
 } from "./background-renderer";
 
 interface BackgroundToolProps {
+  slidersEnabled?: boolean;
   enabled: boolean;
   edit: BackgroundRemovalEdit;
   bitmap: ImageBitmap | null;
@@ -38,6 +40,7 @@ type ProcessingState = "idle" | "loading" | "processing" | "ready" | "unavailabl
 const CLEAN_CUTOUT_UNAVAILABLE = "A clean cutout is not available.";
 
 export function BackgroundTool({
+  slidersEnabled = false,
   enabled,
   edit,
   bitmap,
@@ -281,8 +284,8 @@ export function BackgroundTool({
               onChange={(e) =>
                 onChange({ ...edit, threshold: parseFloat(e.target.value) })
               }
-              disabled={isProcessing}
-              className="min-h-11 w-full"
+              disabled={isProcessing || !slidersEnabled}
+              className={sliderAdjustClass(slidersEnabled)}
             />
             <p className="text-xs text-muted-foreground">
               Higher values keep more of the subject
@@ -303,8 +306,8 @@ export function BackgroundTool({
               onChange={(e) =>
                 onChange({ ...edit, feather: parseInt(e.target.value, 10) })
               }
-              disabled={isProcessing}
-              className="min-h-11 w-full"
+              disabled={isProcessing || !slidersEnabled}
+              className={sliderAdjustClass(slidersEnabled)}
             />
             <p className="text-xs text-muted-foreground">
               Softens the edges between subject and background

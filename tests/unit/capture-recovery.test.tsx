@@ -250,6 +250,10 @@ describe("capture visit labels", () => {
 
   it("says later photographs in an open baseline belong to that same visit", () => {
     render(<CaptureWizard session={session} />);
+    expect(screen.getByRole("img", { name: "Angle guide for Front" })).toBeInTheDocument();
+    expect(screen.getByText("The patient faces the camera. The nose points at the lens.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Take photograph" })).toBeInTheDocument();
+    expect(screen.getByText("Tap the picture to take the photograph.")).toBeInTheDocument();
     expect(screen.getByText("Baseline", { exact: true })).toBeInTheDocument();
     expect(screen.getByText("Photograph 1 of 1 in this baseline")).toBeInTheDocument();
     expect(screen.getByText(/another angle of this baseline visit/)).toBeInTheDocument();

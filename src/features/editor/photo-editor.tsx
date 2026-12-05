@@ -11,6 +11,7 @@ import {
   saveRevisionAction,
 } from "@/features/editor/actions";
 import { renderEditBlob } from "@/features/editor/export-image";
+import { SliderAdjustToggle } from "@/components/slider-adjust";
 import { BackgroundTool } from "@/features/editor/background-tool";
 import { createPreviewBlob, type RenderBackgroundResult } from "@/features/editor/background-renderer";
 import { commitHistory, createHistory, redoHistory, undoHistory, type History } from "@/features/editor/history";
@@ -101,6 +102,7 @@ export function PhotoEditor({
   const cutoutRef = useRef<HTMLImageElement>(null);
   const photoUrlRef = useRef("");
   const framing = suggestFraming(face);
+  const [slidersOn, setSlidersOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const edit = history.present;
@@ -584,9 +586,10 @@ export function PhotoEditor({
         </div>
       </div>
       <div className="flex flex-col gap-3">
+        <SliderAdjustToggle id="editor-sliders" checked={slidersOn} onChange={setSlidersOn} />
         {tool === "look" ? (
           <div className="flex max-h-[34dvh] flex-col gap-3 overflow-y-auto rounded-2xl bg-card p-3 ring-1 ring-foreground/10 lg:max-h-[calc(100dvh-16rem)]">
-            <SizeControl label="Zoom" value={edit.view.zoom} min={1} max={3} step={0.01} onChange={(zoom) => patch((current) => ({ ...current, view: { ...current.view, zoom } }))} />
+            <SizeControl enabled={slidersOn} label="Zoom" value={edit.view.zoom} min={1} max={3} step={0.01} onChange={(zoom) => patch((current) => ({ ...current, view: { ...current.view, zoom } }))} />
             <button type="button" className="min-h-11 self-start rounded-md border px-3 text-base" onClick={() => patch((current) => ({ ...current, view: { zoom: 1, panX: 0, panY: 0 } }))}>Reset zoom</button>
             {optionsOpen ? (
               <div className="flex flex-col gap-3">
@@ -613,7 +616,7 @@ export function PhotoEditor({
                     <button key={color} type="button" aria-pressed={edit.canvas.background === color} className="min-h-11 rounded-md border px-3 text-base" onClick={() => patch((current) => ({ ...current, canvas: { ...current.canvas, background: color } }))}>{backgroundLabel[color]}</button>
                   ))}
                 </div>
-                <SizeControl label="Padding" value={edit.canvas.padding} min={0} max={200} onChange={(padding) => patch((current) => ({ ...current, canvas: { ...current.canvas, padding } }))} />
+                <SizeControl enabled={slidersOn} label="Padding" value={edit.canvas.padding} min={0} max={200} onChange={(padding) => patch((current) => ({ ...current, canvas: { ...current.canvas, padding } }))} />
                 <div className="flex flex-col gap-2">
                   <button type="button" className="min-h-11 rounded-md border px-3 text-base" disabled={!canDownload} onClick={() => void exportImage("image/jpeg")}>Download JPEG</button>
                   <button type="button" className="min-h-11 rounded-md border px-3 text-base" disabled={!canDownload} onClick={() => void exportImage("image/png")}>Download PNG</button>
@@ -639,9 +642,9 @@ export function PhotoEditor({
                 {selected ? (
                   <fieldset className="grid gap-3">
                     <legend className="text-base font-medium">Selected privacy bar</legend>
-                    <SizeControl label="Width" value={selected.width} min={0.05} max={1} step={0.01} onChange={(width) => changeMask(selected.id, (mask) => ({ ...mask, width }))} />
-                    <SizeControl label="Height" value={selected.height} min={0.02} max={1} step={0.01} onChange={(height) => changeMask(selected.id, (mask) => ({ ...mask, height }))} />
-                    <SizeControl label="Bar rotation" value={selected.rotation} min={-180} max={180} onChange={(rotation) => changeMask(selected.id, (mask) => ({ ...mask, rotation }))} />
+                    <SizeControl enabled={slidersOn} label="Width" value={selected.width} min={0.05} max={1} step={0.01} onChange={(width) => changeMask(selected.id, (mask) => ({ ...mask, width }))} />
+                    <SizeControl enabled={slidersOn} label="Height" value={selected.height} min={0.02} max={1} step={0.01} onChange={(height) => changeMask(selected.id, (mask) => ({ ...mask, height }))} />
+                    <SizeControl enabled={slidersOn} label="Bar rotation" value={selected.rotation} min={-180} max={180} onChange={(rotation) => changeMask(selected.id, (mask) => ({ ...mask, rotation }))} />
                   </fieldset>
                 ) : <p className="text-base text-muted-foreground">Add a bar, then drag it. Drag the round handle to resize it. These bars hide pixels only in an export.</p>}
                 <p className="text-base text-muted-foreground">A privacy bar is not complete anonymization. A recognizable face may still identify a person. The original clinical photograph is never replaced.</p>
@@ -688,12 +691,13 @@ export function PhotoEditor({
                 <button type="button" className="min-h-11 rounded-md border px-3 text-base" onClick={() => patch((current) => ({ ...current, image: { rotation: current.image.rotation - 90 } }))}>Rotate left</button>
                 <button type="button" className="min-h-11 rounded-md border px-3 text-base" onClick={() => patch((current) => ({ ...current, image: { rotation: current.image.rotation + 90 } }))}>Rotate right</button>
                 <button type="button" className="min-h-11 rounded-md border px-3 text-base" onClick={() => patch((current) => ({ ...current, image: { rotation: 0 } }))}>Reset rotation</button>
-                <SizeControl label="Fine rotation" value={fineRotation(edit.image.rotation)} min={-20} max={20} onChange={(fine) => patch((current) => ({ ...current, image: { rotation: Math.round(current.image.rotation / 90) * 90 + fine } }))} />
+                <SizeControl enabled={slidersOn} label="Fine rotation" value={fineRotation(edit.image.rotation)} min={-20} max={20} onChange={(fine) => patch((current) => ({ ...current, image: { rotation: Math.round(current.image.rotation / 90) * 90 + fine } }))} />
               </div>
             ) : null}
             {tool === "background" ? (
               <>
                 <BackgroundTool
+                  slidersEnabled={slidersOn}
                   enabled={edit.backgroundRemoval.enabled}
                   edit={edit.backgroundRemoval}
                   bitmap={bitmap}
@@ -928,6 +932,7 @@ function SizeControl({
   min,
   max,
   step = 1,
+  enabled,
   onChange,
 }: {
   label: string;
@@ -935,13 +940,14 @@ function SizeControl({
   min: number;
   max: number;
   step?: number;
+  enabled: boolean;
   onChange: (value: number) => void;
 }) {
   const id = label.toLowerCase().replaceAll(" ", "-");
   return (
     <label htmlFor={id} className="text-base font-medium">
       {label}: {Number(value.toFixed(2))}
-      <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} className="min-h-11 w-full" />
+      <input id={id} type="range" min={min} max={max} step={step} value={value} disabled={!enabled} onChange={(event) => onChange(Number(event.target.value))} className={enabled ? "min-h-11 w-full" : "pointer-events-none min-h-11 w-full"} />
     </label>
   );
 }

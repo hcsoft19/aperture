@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SliderAdjustToggle, sliderAdjustClass } from "@/components/slider-adjust";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { CapturePhotoQuality, CaptureSessionView } from "@/features/capture/queries";
@@ -18,6 +19,7 @@ export function ComparisonPreview({ session }: { session: CaptureSessionView }) 
   const [angleId, setAngleId] = useState(angles[0]?.id ?? "");
   const [referenceId, setReferenceId] = useState(() => session.references.find((photo) => photo.angleId === angles[0]?.id && photo.previewUrl)?.id ?? "");
   const [position, setPosition] = useState(50);
+  const [slidersOn, setSlidersOn] = useState(false);
   function savedAlignment(id: string, beforeId: string) {
     const afterId = session.photos.find((photo) => photo.angleId === id)?.id;
     const saved = session.comparisons.find((item) => item.beforeId === beforeId && item.afterId === afterId);
@@ -87,19 +89,21 @@ export function ComparisonPreview({ session }: { session: CaptureSessionView }) 
           <button key={value} type="button" aria-pressed={layout === value} className="min-h-11 rounded-md border px-3" onClick={() => setLayout(value)}>{label}</button>
         ))}
       </div>
+      <SliderAdjustToggle id="comparison-sliders" checked={slidersOn} onChange={setSlidersOn} />
+      <p className="text-sm text-muted-foreground">Sliders stay off while you scroll. Turn them on when you want to adjust the comparison.</p>
       {layout === "slider" ? (
         <>
           <label htmlFor="comparison-position" className="block font-medium">Comparison: follow-up on the left, baseline on the right</label>
-          <input id="comparison-position" type="range" min="0" max="100" value={position} onChange={(event) => setPosition(Number(event.target.value))} className="min-h-11 w-full accent-primary" />
+          <input id="comparison-position" type="range" min="0" max="100" value={position} disabled={!slidersOn} onChange={(event) => setPosition(Number(event.target.value))} className={sliderAdjustClass(slidersOn)} />
           <p className="text-sm text-muted-foreground">Use the slider or arrow keys to change the split.</p>
         </>
       ) : null}
       <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" checked={syncFraming} onChange={(event) => { setSyncFraming(event.target.checked); if (event.target.checked) setAfterZoom(beforeZoom); }} /> Synchronize framing</label>
       <label className="mt-2 block text-sm font-medium">Baseline zoom: {beforeZoom.toFixed(2)}
-        <input type="range" min={1} max={3} step={0.01} value={beforeZoom} onChange={(event) => { const zoom = Number(event.target.value); setBeforeZoom(zoom); if (syncFraming) setAfterZoom(zoom); }} className="min-h-11 w-full" />
+        <input type="range" min={1} max={3} step={0.01} value={beforeZoom} disabled={!slidersOn} onChange={(event) => { const zoom = Number(event.target.value); setBeforeZoom(zoom); if (syncFraming) setAfterZoom(zoom); }} className={sliderAdjustClass(slidersOn)} />
       </label>
       <label className="mt-2 block text-sm font-medium">Follow-up zoom: {afterZoom.toFixed(2)}
-        <input type="range" min={1} max={3} step={0.01} value={afterZoom} onChange={(event) => { const zoom = Number(event.target.value); setAfterZoom(zoom); if (syncFraming) setBeforeZoom(zoom); }} className="min-h-11 w-full" />
+        <input type="range" min={1} max={3} step={0.01} value={afterZoom} disabled={!slidersOn} onChange={(event) => { const zoom = Number(event.target.value); setAfterZoom(zoom); if (syncFraming) setBeforeZoom(zoom); }} className={sliderAdjustClass(slidersOn)} />
       </label>
       <fieldset className="mt-5 grid gap-3 sm:grid-cols-2">
         <legend className="font-medium">Align follow-up</legend>
@@ -110,7 +114,7 @@ export function ComparisonPreview({ session }: { session: CaptureSessionView }) 
           ["scale", "Scale", 0.5, 2, 0.01],
         ] as const).map(([key, label, min, max, step]) => (
           <label key={key} className="text-sm font-medium">{label}: {alignment[key]}
-            <input type="range" min={min} max={max} step={step} value={alignment[key]} onChange={(event) => setAlignment({ ...alignment, [key]: Number(event.target.value) })} className="min-h-11 w-full accent-primary" />
+            <input type="range" min={min} max={max} step={step} value={alignment[key]} disabled={!slidersOn} onChange={(event) => setAlignment({ ...alignment, [key]: Number(event.target.value) })} className={sliderAdjustClass(slidersOn)} />
           </label>
         ))}
       </fieldset>
