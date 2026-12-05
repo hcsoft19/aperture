@@ -231,3 +231,35 @@ describe("capture error recovery", () => {
     }
   });
 });
+
+describe("capture visit labels", () => {
+  it("says later photographs in an open baseline belong to that same visit", () => {
+    render(<CaptureWizard session={session} />);
+    expect(screen.getByText("Baseline", { exact: true })).toBeInTheDocument();
+    expect(screen.getByText("Photograph 1 of 1 in this baseline")).toBeInTheDocument();
+    expect(screen.getByText(/another angle of this baseline visit/)).toBeInTheDocument();
+    expect(screen.getByText(/A follow-up is a separate session/)).toBeInTheDocument();
+  });
+
+  it("names a saved angle as part of the baseline visit", () => {
+    render(
+      <CaptureWizard
+        session={{
+          ...session,
+          photos: [{ id: "photo-1", angleId: "front", previewUrl: null, quality: null }],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText("Front is saved in this baseline. The next angle is another photograph of the same visit."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Front · saved" })).toBeInTheDocument();
+  });
+
+  it("labels an open follow-up as its own visit", () => {
+    render(<CaptureWizard session={{ ...session, sessionType: "follow_up" }} />);
+    expect(screen.getByText("Follow-up", { exact: true })).toBeInTheDocument();
+    expect(screen.getByText("Photograph 1 of 1 in this follow-up")).toBeInTheDocument();
+    expect(screen.getByText(/another angle of this follow-up visit/)).toBeInTheDocument();
+  });
+});

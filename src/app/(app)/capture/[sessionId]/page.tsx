@@ -12,6 +12,7 @@ import { getCaptureSession } from "@/features/capture/queries";
 import { listGuidelineChoices } from "@/features/guidelines/queries";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { staffChartContext } from "@/features/patients/access";
+import { sameVisitExplanation, sessionTypeLabel } from "@/features/patients/labels";
 import { isUuid } from "@/lib/ids";
 
 export const metadata: Metadata = {
@@ -77,14 +78,17 @@ async function CaptureSessionContent({ params }: CaptureSessionPageProps) {
       {session.status === "completed" ? (
         <>
           <h1 className="text-3xl font-medium">
-            {session.sessionType === "baseline" ? "Baseline" : "Follow-up"}{" "}
-            photographs
+            {sessionTypeLabel(session.sessionType)} photographs
           </h1>
           <p className="text-base leading-7 text-muted-foreground">
             {session.photos.length} saved photographs · {session.treatmentName}
           </p>
+          <p className="text-base leading-7 text-muted-foreground">
+            {sameVisitExplanation(session.sessionType)}
+          </p>
           <SessionPhotographs
             openPhotographs
+            visitLabel={sessionTypeLabel(session.sessionType)}
             patientId={session.patientId}
             returnTo={`/capture/${session.id}`}
             photos={session.photos.map((photo) => ({

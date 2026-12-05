@@ -12,6 +12,8 @@ import {
   formatChartDate,
   sessionStatusLabel,
   sessionTypeLabel,
+  sessionVisitPhrase,
+  treatmentPhotographGuide,
   treatmentStatusLabel,
 } from "@/features/patients/labels";
 import {
@@ -154,6 +156,9 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
               ? "1 photograph stays with this treatment."
               : `${photographs} photographs stay with this treatment.`}
         </p>
+        <p className="mt-2 text-base leading-7 text-muted-foreground">
+          {treatmentPhotographGuide()}
+        </p>
         {sessions.length > 0 ? (
           <ul className="mt-3 flex flex-col gap-2">
             {sessions.map((session) => (
@@ -173,8 +178,12 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
                         ? ` · ${session.releasedToPatient ? "Released" : "Not released"}`
                         : ""}
                     </span>
+                    <span className="text-base text-muted-foreground">
+                      Every photograph here is a {sessionVisitPhrase(session.sessionType)} angle of this visit.
+                    </span>
                   </Link>
                   <SessionPhotographs
+                    visitLabel={sessionTypeLabel(session.sessionType)}
                     patientId={patient.id}
                     returnTo={`/patients/${patient.id}/treatments/${treatment.id}`}
                     photos={savedPhotos.filter(
@@ -229,7 +238,9 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
                 session.status === "completed",
             )
               ? "Open a completed follow-up to review and save matching comparisons."
-              : "Your baseline photographs are saved above. Complete a follow-up session to create before-and-after comparisons. Releasing a session controls patient access; clinic staff can view saved photographs immediately."}
+              : hasBaseline
+                ? "The baseline photographs are in the baseline session above. Complete a follow-up session to create before-and-after comparisons. Releasing a session controls patient access; clinic staff can view saved photographs immediately."
+                : "Comparisons start after a finished baseline and a finished follow-up of the same angle."}
           </p>
         ) : (
           <ul className="mt-3 flex flex-col gap-3">

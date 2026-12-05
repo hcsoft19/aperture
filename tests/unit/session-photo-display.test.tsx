@@ -63,6 +63,19 @@ it("defaults to follow-up when a baseline already exists, without starting anoth
   await user.click(screen.getByRole("button", { name: /New case/ }));
   expect(screen.getByRole("radio", { name: "Baseline" })).toBeChecked();
 });
+it("marks every photograph in a baseline session as a baseline angle", () => {
+  render(
+    <SessionPhotographs
+      visitLabel="Baseline"
+      photos={[
+        { id: "one", sessionId: "saved-session", angleName: "Body front" },
+        { id: "two", sessionId: "saved-session", angleName: "Body side", edited: true },
+      ]}
+    />,
+  );
+  expect(screen.getByText("Baseline", { exact: true })).toBeInTheDocument();
+  expect(screen.getByText("Baseline · edited")).toBeInTheDocument();
+});
 it("opens a larger private photo from a completed session", () => {
   render(
     <SessionPhotographs

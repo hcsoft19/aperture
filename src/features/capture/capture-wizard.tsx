@@ -25,6 +25,7 @@ import { SessionReview } from "@/features/photo-intelligence/completeness/sessio
 import { SetupSuggestions } from "@/features/photo-intelligence/setup-suggestions";
 import { GuidelineSelect } from "@/features/guidelines/guideline-select";
 import type { GuidelineChoice } from "@/features/guidelines/model";
+import { sameVisitExplanation, savedAngleMessage, sessionTypeLabel, sessionVisitPhrase } from "@/features/patients/labels";
 import { createClient } from "@/lib/supabase/client";
 
 const FACE_CHECKS = [
@@ -349,12 +350,14 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
         <p className="text-base text-muted-foreground">
           {session.patientName} · {session.treatmentName}
         </p>
+        <p className="mt-1 text-base font-medium text-primary">{sessionTypeLabel(session.sessionType)}</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{free ? "Photographs" : angle?.name}</h1>
         <p className="mt-1 text-base text-muted-foreground">
           {free
-            ? "No guideline. Add the photographs you already have."
-            : `${angle?.required === false ? "Optional · " : ""}Photograph ${angleIndex + 1} of ${angles.length}`}
+            ? `No guideline. Each photograph you add stays in this ${sessionVisitPhrase(session.sessionType)}.`
+            : `${angle?.required === false ? "Optional · " : ""}Photograph ${angleIndex + 1} of ${angles.length} in this ${sessionVisitPhrase(session.sessionType)}`}
         </p>
+        <p className="mt-1 text-base leading-7 text-muted-foreground">{sameVisitExplanation(session.sessionType)}</p>
       </div>
       {!locked ? (
         <SessionGuidelineBar
@@ -391,7 +394,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
                     : "inline-flex min-h-11 items-center rounded-full bg-muted px-4 text-base font-medium"
               }
             >
-              {item.required ? item.name : `${item.name} · optional`}
+              {angleChipLabel(item.name, item.required, done)}
             </button>
           );
         })}
@@ -476,7 +479,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
       ) : null}
       {locked || alreadySaved ? (
         <p className="text-base text-muted-foreground">
-          {alreadySaved ? "This angle is saved." : "This session is closed."}
+          {alreadySaved ? savedAngleMessage(angle?.name ?? "This photograph", session.sessionType) : "This session is closed."}
         </p>
       ) : pendingFile ? (
         <div className="flex flex-col gap-3">
@@ -620,6 +623,17 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
       )}
     </div>
   );
+}
+
+function angleChipLabel(name: string, required: boolean, saved: boolean) {
+  const parts = [name];
+  if (!required) {
+    parts.push("optional");
+  }
+  if (saved) {
+    parts.push("saved");
+  }
+  return parts.join(" · ");
 }
 
 function SessionGuidelineBar({
