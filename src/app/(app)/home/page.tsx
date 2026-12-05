@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { RecordLink } from "@/components/layout/record-link";
+import { getWorkspace } from "@/features/access/workspace";
+import { listDueReminders } from "@/features/follow-ups/queries";
 import { ClinicGallery } from "@/features/gallery/gallery";
 import {
   getGalleryFacets,
@@ -13,8 +15,10 @@ import {
   emptyGalleryFacets,
   type GalleryPage,
 } from "@/features/gallery/models";
-import { getWorkspace } from "@/features/access/workspace";
 import { CreateClinicForm } from "@/features/organizations/create-clinic-form";
+import { buildTodayBoard } from "@/features/work-queue/today";
+import { TodayPanel } from "@/features/work-queue/today-panel";
+import { listWorkQueue } from "@/features/work-queue/queries";
 
 export const metadata: Metadata = {
   title: "Home",
@@ -78,26 +82,55 @@ async function WorkspaceHome() {
   }
 
   if (!workspace.activeMembership) return null;
+  const organizationId = workspace.activeMembership.organizationId;
   let initialPage: GalleryPage = { items: [], nextCursor: null, total: 0 };
   let initialError = "";
   let facets = emptyGalleryFacets;
+  const today = new Date().toISOString().slice(0, 10);
+  const [gallery, queue, reminders] = await Promise.all([
+    loadGallery(organizationId),
+    listWorkQueue(organizationId).then(
+      (view) => ({ ok: true as const, items: view.items }),
+      () => ({ ok: false as const, items: null }),
+    ),
+    listDueReminders(organizationId, today),
+  ]);
+  initialPage = gallery.initialPage;
+  initialError = gallery.initialError;
+  facets = gallery.facets;
+  const board = buildTodayBoard({
+    items: queue.ok ? queue.items : null,
+    reminders: reminders.ok ? reminders.items : null,
+  });
+  return (
+    <div className="flex flex-col gap-10">
+      <TodayPanel board={board} />
+      <ClinicGallery
+        embedded
+        clinicName={workspace.activeMembership.organizationName}
+        initialPage={initialPage}
+        initialError={initialError}
+        facets={facets}
+      />
+    </div>
+  );
+}
+
+async function loadGallery(organizationId: string) {
   try {
-    [initialPage, facets] = await Promise.all([
-      listClinicResults(workspace.activeMembership.organizationId, {
+    const [initialPage, facets] = await Promise.all([
+      listClinicResults(organizationId, {
         ...defaultGalleryFilters,
         cursor: null,
       }),
-      getGalleryFacets(workspace.activeMembership.organizationId),
+      getGalleryFacets(organizationId),
     ]);
+    return { initialPage, facets, initialError: "" };
   } catch {
-    initialError = "The clinic gallery could not be loaded. Please try again.";
+    return {
+      initialPage: { items: [], nextCursor: null, total: 0 } satisfies GalleryPage,
+      facets: emptyGalleryFacets,
+      initialError: "The clinic gallery could not be loaded. Please try again.",
+    };
   }
-  return (
-    <ClinicGallery
-      clinicName={workspace.activeMembership.organizationName}
-      initialPage={initialPage}
-      initialError={initialError}
-      facets={facets}
-    />
-  );
 }

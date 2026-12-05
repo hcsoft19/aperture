@@ -43,11 +43,13 @@ export function ClinicGallery({
   initialPage,
   initialError = "",
   facets = emptyGalleryFacets,
+  embedded = false,
 }: {
   clinicName: string;
   initialPage: GalleryPage;
   initialError?: string;
   facets?: GalleryFacets;
+  embedded?: boolean;
 }) {
   const [page, setPage] = useState(initialPage);
   const [draft, setDraft] = useState(defaults);
@@ -151,12 +153,14 @@ export function ClinicGallery({
     void load(parsed.data, false);
   }
 
+  const Title = embedded ? "h2" : "h1";
+
   return (
-    <div className="flex flex-col gap-8">
+    <div id="clinic-photographs" className="flex scroll-mt-24 flex-col gap-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-base font-medium text-primary">{clinicName}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">Photographs</h1>
+          <Title className="text-2xl font-semibold tracking-tight">Photographs</Title>
           <p className="mt-1 inline-flex items-center gap-2 text-base text-muted-foreground">
             <LockKeyhole aria-hidden="true" className="size-4" />
             Private to your clinic

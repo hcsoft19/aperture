@@ -28,7 +28,7 @@ export function BottomNav({ kind }: { kind: WorkspaceKind }) {
       aria-label="Workspace"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(41,35,39,0.06)] backdrop-blur-md lg:hidden"
     >
-      <ul className={cn("mx-auto grid max-w-lg", columns)}>
+      <ul className={cn("grid w-full", columns)}>
         {items.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
@@ -39,8 +39,10 @@ export function BottomNav({ kind }: { kind: WorkspaceKind }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-medium leading-none",
-                  active ? "text-primary" : "text-muted-foreground",
+                  "flex min-h-16 flex-col items-center justify-center gap-1 border-t-2 px-0.5 py-1.5 text-sm font-medium leading-tight",
+                  active
+                    ? "border-primary font-semibold text-primary"
+                    : "border-transparent text-muted-foreground",
                 )}
               >
                 <span

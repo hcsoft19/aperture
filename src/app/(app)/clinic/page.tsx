@@ -8,6 +8,7 @@ import {
   listPublicationSources,
   listPublicationAudit,
 } from "@/features/clinic-showcase/queries";
+import { ClinicSectionNav } from "@/features/clinic-showcase/section-nav";
 import { ProfileEditor } from "@/features/clinic-showcase/profile-editor";
 import { PublicationManager } from "@/features/clinic-showcase/publication-manager";
 import { siteOrigin } from "@/features/clinic-showcase/site-url";
@@ -58,19 +59,8 @@ async function Content() {
           one shareable page.
         </p>
       </header>
-      <nav aria-label="Clinic settings sections" className="flex flex-wrap gap-2 border-b border-border pb-4">
-        <a href="#profile" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-base font-medium text-primary-foreground">Profile</a>
-        <a href="#public-gallery" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Public gallery</a>
-        <a href="/clinic/queue" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Queue</a>
-        <a href="/clinic/guidelines" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Guidelines</a>
-        <a href="/clinic/templates" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Treatments</a>
-        <a href="/clinic/catalog" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Lists</a>
-        <a href="/clinic/reminders" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Reminders</a>
-        <a href="/clinic/reports" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Reports</a>
-        <a href="/clinic/team" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Team</a>
-        <a href="/clinic/usage" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-base font-medium text-primary">Storage</a>
-      </nav>
-      <section id="profile" className="scroll-mt-6">
+      <ClinicSectionNav />
+      <section id="profile" className="scroll-mt-24">
         <ProfileEditor
           profile={profile}
           clinicName={w.activeMembership.organizationName}
@@ -80,7 +70,7 @@ async function Content() {
       </section>
       <section
         id="public-gallery"
-        className="scroll-mt-6 border-t border-border pt-9"
+        className="scroll-mt-24 border-t border-border pt-9"
       >
         <PublicationManager
           results={results}

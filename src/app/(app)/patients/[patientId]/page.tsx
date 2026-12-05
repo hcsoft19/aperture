@@ -3,7 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { Camera } from "lucide-react";
+
 import { BackLink } from "@/components/layout/back-link";
+import { PhotographBar } from "@/components/layout/photograph-bar";
 import { RecordLink } from "@/components/layout/record-link";
 import { buttonVariants } from "@/components/ui/button";
 import { staffChartContext } from "@/features/patients/access";
@@ -63,9 +66,16 @@ async function PatientChartContent({ params }: ChartPageProps) {
     ["Contact email", patient.contactEmail],
     ["Phone", patient.phone],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const latestTreatment = treatments[0] ?? null;
+  const photographHref = latestTreatment
+    ? `/capture?treatment=${encodeURIComponent(latestTreatment.id)}`
+    : null;
+  const photographLabel = latestTreatment
+    ? `Photograph ${latestTreatment.name}`
+    : "Take photographs";
 
   return (
-    <section className="flex max-w-2xl flex-col gap-8">
+    <section className={`flex max-w-2xl flex-col gap-8 ${photographHref ? "pb-16 lg:pb-0" : ""}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <BackLink href="/patients">Patients</BackLink>
@@ -74,7 +84,18 @@ async function PatientChartContent({ params }: ChartPageProps) {
           </h1>
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <Link href={`/patients/${patient.id}/treatments/new`} className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })}>
+          {photographHref ? (
+            <div className="hidden lg:contents">
+              <Link
+                href={photographHref}
+                className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })}
+              >
+                <Camera aria-hidden="true" />
+                <span className="max-w-xs truncate">{photographLabel}</span>
+              </Link>
+            </div>
+          ) : null}
+          <Link href={`/patients/${patient.id}/treatments/new`} className={buttonVariants({ size: "lg", variant: photographHref ? "outline" : "default", className: "w-full sm:w-auto" })}>
             Add treatment
           </Link>
           <Link href={`/patients/${patient.id}/edit`} className={buttonVariants({ size: "lg", variant: "outline", className: "w-full sm:w-auto" })}>
@@ -82,6 +103,7 @@ async function PatientChartContent({ params }: ChartPageProps) {
           </Link>
         </div>
       </div>
+      {photographHref ? <PhotographBar href={photographHref} label={photographLabel} /> : null}
       {photographsOnChart.length > 0 ? (
         <div className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">Photographs</h2>
@@ -120,17 +142,35 @@ async function PatientChartContent({ params }: ChartPageProps) {
       ) : null}
       <div className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Treatments</h2>
+        {treatments.length > 1 ? (
+          <p className="text-base leading-7 text-muted-foreground">
+            The photograph button uses {latestTreatment?.name}. Use the camera on another treatment to start that visit.
+          </p>
+        ) : null}
         {treatments.length === 0 ? (
-          <p className="text-base leading-7 text-muted-foreground">No treatments yet.</p>
+          <p className="text-base leading-7 text-muted-foreground">No treatments yet. Add one before taking photographs.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {treatments.map((treatment) => (
-              <li key={treatment.id}>
-                <RecordLink
-                  href={`/patients/${patient.id}/treatments/${treatment.id}`}
-                  title={treatment.name}
-                  detail={`${treatmentStatusLabel(treatment.status)} · ${treatment.bodyArea}`}
-                />
+              <li key={treatment.id} className="flex items-stretch gap-2">
+                <div className="min-w-0 flex-1">
+                  <RecordLink
+                    href={`/patients/${patient.id}/treatments/${treatment.id}`}
+                    title={treatment.name}
+                    detail={`${treatmentStatusLabel(treatment.status)} · ${treatment.bodyArea}`}
+                  />
+                </div>
+                <Link
+                  href={`/capture?treatment=${encodeURIComponent(treatment.id)}`}
+                  aria-label={`Photograph ${treatment.name}`}
+                  className={buttonVariants({
+                    size: "icon-lg",
+                    variant: "outline",
+                    className: "shrink-0 self-center",
+                  })}
+                >
+                  <Camera aria-hidden="true" />
+                </Link>
               </li>
             ))}
           </ul>

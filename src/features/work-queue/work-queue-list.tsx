@@ -40,7 +40,7 @@ export function WorkQueueList({ view }: { view: QueueView }) {
           <section
             key={section.kind}
             aria-labelledby={headingId}
-            className="flex flex-col gap-3"
+            className="flex scroll-mt-24 flex-col gap-3"
           >
             <h2 id={headingId} className="text-xl font-medium">
               {section.title}

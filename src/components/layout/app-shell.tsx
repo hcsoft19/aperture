@@ -37,8 +37,9 @@ export function AppShell({ workspace, children }: AppShellProps) {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-md">
             <div className="flex items-center gap-3 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] lg:px-10 lg:py-4">
-              <Link href="/home" className="flex min-h-11 shrink-0 items-center gap-2 text-xl font-semibold tracking-[-0.05em] lg:hidden">
-                <Aperture aria-hidden="true" className="size-6 text-primary" />{APP_NAME}.
+              <Link href="/home" aria-label={APP_NAME} className="flex min-h-11 shrink-0 items-center gap-2 text-xl font-semibold tracking-[-0.05em] lg:hidden">
+                <Aperture aria-hidden="true" className="size-6 text-primary" />
+                <span className="hidden sm:inline">{APP_NAME}.</span>
               </Link>
               <p className="min-w-0 flex-1 truncate text-base font-medium">{contextLabel}</p>
               <p className="hidden max-w-[40%] truncate text-base text-muted-foreground sm:block">

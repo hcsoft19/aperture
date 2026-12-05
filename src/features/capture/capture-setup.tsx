@@ -129,8 +129,36 @@ export function CaptureSetup({
     }
   }
 
+  const step = !patient ? 1 : !selected ? 2 : 3;
+
   return (
     <form className="flex max-w-xl flex-col gap-4" onSubmit={onSubmit}>
+      <ol aria-label="Capture steps" className="grid grid-cols-3 gap-2">
+        {[
+          { n: 1, label: "Patient" },
+          { n: 2, label: "Treatment" },
+          { n: 3, label: "Session" },
+        ].map((item) => {
+          const current = item.n === step;
+          const done = item.n < step;
+          return (
+            <li
+              key={item.label}
+              aria-current={current ? "step" : undefined}
+              className={cn(
+                "flex min-h-11 items-center justify-center rounded-full px-2 text-center text-base font-medium",
+                current
+                  ? "bg-primary text-primary-foreground"
+                  : done
+                    ? "bg-accent text-accent-foreground"
+                    : "bg-muted text-muted-foreground",
+              )}
+            >
+              {item.label}
+            </li>
+          );
+        })}
+      </ol>
       {message ? (
         <p className="text-base text-destructive" role="alert">
           {message}
