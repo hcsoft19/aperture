@@ -12,7 +12,7 @@ import { getCaptureSession } from "@/features/capture/queries";
 import { listGuidelineChoices } from "@/features/guidelines/queries";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { staffChartContext } from "@/features/patients/access";
-import { sameVisitExplanation, sessionTypeLabel } from "@/features/patients/labels";
+import { sessionTypeLabel } from "@/features/patients/labels";
 import { isUuid } from "@/lib/ids";
 
 export const metadata: Metadata = {
@@ -72,9 +72,16 @@ async function CaptureSessionContent({ params }: CaptureSessionPageProps) {
     );
   }
 
+  const treatmentHref =
+    session.patientId && session.treatmentId
+      ? `/patients/${session.patientId}/treatments/${session.treatmentId}`
+      : null;
+
   return (
     <section className="flex flex-col gap-4">
-      <BackLink href="/capture">Guided capture</BackLink>
+      <BackLink href={treatmentHref ?? "/capture"}>
+        {treatmentHref ? "Treatment" : "Guided capture"}
+      </BackLink>
       {session.status === "completed" ? (
         <>
           <h1 className="text-3xl font-medium">
@@ -84,7 +91,9 @@ async function CaptureSessionContent({ params }: CaptureSessionPageProps) {
             {session.photos.length} saved photographs · {session.treatmentName}
           </p>
           <p className="text-base leading-7 text-muted-foreground">
-            {sameVisitExplanation(session.sessionType)}
+            {session.sessionType === "baseline"
+              ? "This baseline visit is finished. Take the follow-up when the patient returns. That follow-up is a new session."
+              : "This follow-up visit is finished. Compare it with the baseline, or return to the treatment."}
           </p>
           <SessionPhotographs
             openPhotographs
@@ -100,9 +109,17 @@ async function CaptureSessionContent({ params }: CaptureSessionPageProps) {
                 )?.name ?? "Saved photograph",
             }))}
           />
-          {session.patientId && session.treatmentId ? (
+          {session.sessionType === "baseline" && session.treatmentId ? (
             <Link
-              href={`/patients/${session.patientId}/treatments/${session.treatmentId}`}
+              href={`/capture?treatment=${session.treatmentId}`}
+              className={buttonVariants({ size: "lg", className: "self-start" })}
+            >
+              Take follow-up photographs
+            </Link>
+          ) : null}
+          {treatmentHref ? (
+            <Link
+              href={treatmentHref}
               className={buttonVariants({
                 variant: "outline",
                 size: "lg",

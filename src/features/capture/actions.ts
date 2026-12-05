@@ -162,6 +162,133 @@ export async function startCaptureAction(
   redirect(`/capture/${session.id}`);
 }
 
+export async function startFollowUpFromTreatmentAction(input: {
+  treatmentId: string;
+}): Promise<CaptureActionResult> {
+  if (!isUuid(input.treatmentId)) {
+    return { status: "error", message: "That treatment is not available." };
+  }
+
+  const workspace = await requireStaffClinic();
+  if (!workspace?.activeMembership) {
+    return {
+      status: "error",
+      message: "The camera is limited to professionals in a clinic.",
+    };
+  }
+
+  const supabase = await createClient();
+  const organizationId = workspace.activeMembership.organizationId;
+  const { data: treatment, error: treatmentError } = await supabase
+    .from("treatments")
+    .select("id, patient_id, protocol_code, patients!inner(organization_id)")
+    .eq("id", input.treatmentId)
+    .eq("patients.organization_id", organizationId)
+    .maybeSingle();
+
+  if (treatmentError || !treatment) {
+    return { status: "error", message: "That treatment is not available." };
+  }
+
+  const { data: openFollowUp } = await supabase
+    .from("photo_sessions")
+    .select("id")
+    .eq("treatment_id", treatment.id)
+    .eq("session_type", "follow_up")
+    .eq("status", "draft")
+    .limit(1)
+    .maybeSingle();
+
+  if (openFollowUp) {
+    redirect(`/capture/${openFollowUp.id}`);
+  }
+
+  const { data: baselines, error: baselineError } = await supabase
+    .from("photo_sessions")
+    .select("id, status, protocol_id, photos(id, upload_status)")
+    .eq("treatment_id", treatment.id)
+    .eq("session_type", "baseline")
+    .in("status", ["draft", "completed"]);
+
+  if (baselineError) {
+    return { status: "error", message: "The follow-up could not be started." };
+  }
+
+  const completed = (baselines ?? []).some((session) => session.status === "completed");
+  if (!completed) {
+    const ready = (baselines ?? []).find((session) => {
+      if (session.status !== "draft" || session.protocol_id) {
+        return false;
+      }
+      return (session.photos ?? []).some((photo) => photo.upload_status === "uploaded");
+    });
+    if (!ready) {
+      return {
+        status: "error",
+        message: "Finish the baseline photographs before a follow-up.",
+      };
+    }
+
+    const { data: finished, error: finishError } = await supabase
+      .from("photo_sessions")
+      .update({ status: "completed", missing_angles_reason: null })
+      .eq("id", ready.id)
+      .eq("status", "draft")
+      .select("id");
+
+    if (finishError || !finished?.length) {
+      return { status: "error", message: "The baseline could not be finished." };
+    }
+  }
+
+  const { data: consents, error: consentError } = await supabase
+    .from("consents")
+    .select("id")
+    .eq("patient_id", treatment.patient_id)
+    .eq("organization_id", organizationId)
+    .eq("purpose", CONSENT_PURPOSE)
+    .is("revoked_at", null)
+    .limit(1);
+
+  if (consentError || !consents?.length) {
+    return {
+      status: "error",
+      message: "Record photography consent before capturing.",
+    };
+  }
+
+  const protocol = treatment.protocol_code
+    ? await getCaptureProtocol(treatment.protocol_code, organizationId)
+    : null;
+  if (treatment.protocol_code && !protocol) {
+    return {
+      status: "error",
+      message: "That guideline is no longer available. Choose another on the treatment, or remove it.",
+    };
+  }
+
+  const { data: session, error: sessionError } = await supabase
+    .from("photo_sessions")
+    .insert({
+      treatment_id: treatment.id,
+      session_type: "follow_up",
+      protocol_id: protocol?.id ?? null,
+      session_date: new Date().toISOString().slice(0, 10),
+      created_by: workspace.user.id,
+      status: "draft",
+    })
+    .select("id")
+    .single();
+
+  if (sessionError || !session) {
+    return { status: "error", message: "The follow-up could not be started." };
+  }
+
+  revalidatePath("/capture");
+  revalidatePath(`/patients/${treatment.patient_id}/treatments/${treatment.id}`);
+  redirect(`/capture/${session.id}`);
+}
+
 export async function setSessionGuidelineAction(input: {
   sessionId: string;
   protocolCode: string;

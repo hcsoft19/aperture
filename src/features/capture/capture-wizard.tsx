@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -25,6 +26,7 @@ import { SessionReview } from "@/features/photo-intelligence/completeness/sessio
 import { SetupSuggestions } from "@/features/photo-intelligence/setup-suggestions";
 import { GuidelineSelect } from "@/features/guidelines/guideline-select";
 import type { GuidelineChoice } from "@/features/guidelines/model";
+import { photographEditHref, savedVisitStep } from "@/features/capture/next-step";
 import { sameVisitExplanation, savedAngleMessage, sessionTypeLabel, sessionVisitPhrase } from "@/features/patients/labels";
 import { createClient } from "@/lib/supabase/client";
 
@@ -80,6 +82,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
   const [overrideReason, setOverrideReason] = useState("");
   const [guidanceOn, setGuidanceOn] = useState(session.guidanceEnabled);
   const [showPreviousPhotograph, setShowPreviousPhotograph] = useState(false);
+  const [savedHold, setSavedHold] = useState<{ photoId: string; previewUrl: string | null; angleName: string } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const free = !session.protocol;
@@ -103,7 +106,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
   });
 
   useEffect(() => {
-    if (locked || pendingFile) {
+    if (locked || pendingFile || savedHold) {
       return;
     }
 
@@ -147,7 +150,14 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     };
-  }, [facing, locked, pendingFile, angleIndex]);
+  }, [facing, locked, pendingFile, savedHold, angleIndex]);
+
+  function releaseHold() {
+    if (savedHold?.previewUrl) {
+      URL.revokeObjectURL(savedHold.previewUrl);
+    }
+    setSavedHold(null);
+  }
 
   function resetReview() {
     if (previewUrl) {
@@ -201,6 +211,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
     if (mode === "user" || mode === "environment") {
       setFacing(mode);
     }
+    releaseHold();
     setSource("camera");
     setPendingFile(blob);
     setPreviewUrl(URL.createObjectURL(blob));
@@ -223,6 +234,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
       return;
     }
 
+    releaseHold();
     setSource("gallery");
     setPendingFile(photograph);
     setPreviewUrl(URL.createObjectURL(photograph));
@@ -231,7 +243,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
     await rememberAssessment(photograph);
   }
 
-  async function acceptPhotograph() {
+  async function acceptPhotograph(editAfter = false) {
     const stepId = free ? null : angle?.id;
     if (!pendingFile || (!free && !stepId)) {
       return;
@@ -301,10 +313,26 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
       if (stepId) {
         setSavedExtra((current) => [...current, stepId]);
       }
-      resetReview();
-      if (note) {
-        setMessage(note);
+      const heldPreview = previewUrl;
+      setPreviewUrl(null);
+      setPendingFile(null);
+      setChecks({});
+      setReviewAssessment(null);
+      setOverrideReason("");
+      setMessage(note);
+      if (editAfter && session.patientId) {
+        if (heldPreview) {
+          URL.revokeObjectURL(heldPreview);
+        }
+        router.push(photographEditHref(session.patientId, prepared.photoId, `/capture/${session.id}`));
+        router.refresh();
+        return;
       }
+      setSavedHold({
+        photoId: prepared.photoId,
+        previewUrl: heldPreview,
+        angleName: angle?.name ?? "Photograph",
+      });
       router.refresh();
     } catch {
       setMessage("The photograph could not be saved. Try again or choose another photograph.");
@@ -383,6 +411,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
               aria-current={current ? "true" : undefined}
               onClick={() => {
                 resetReview();
+                releaseHold();
                 setShowPreviousPhotograph(false);
                 setAngleIndex(index);
               }}
@@ -405,13 +434,16 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
           // The review image is a local photograph that has not been uploaded yet.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={previewUrl} alt={`Review of ${angle?.name ?? "photograph"}`} className="absolute inset-0 size-full object-contain" />
+        ) : savedHold?.previewUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={savedHold.previewUrl} alt={savedHold.angleName} className="absolute inset-0 size-full object-contain" />
         ) : savedPhoto?.previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={savedPhoto.previewUrl} alt={angle?.name ?? "Saved photograph"} className="absolute inset-0 size-full object-contain" />
         ) : (
           <video ref={videoRef} className="absolute inset-0 size-full object-contain" playsInline muted autoPlay />
         )}
-        {pendingFile || savedPhoto ? (
+        {pendingFile || savedPhoto || savedHold ? (
           <p className="pointer-events-none absolute top-3 left-3 rounded-full bg-card/95 px-3 py-1 text-base font-medium text-primary">
             {pendingFile ? "Review" : "Saved photograph"}
           </p>
@@ -473,14 +505,48 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
                   {index + 1}
                 </p>
               )}
+              {session.patientId ? (
+                <Link
+                  href={photographEditHref(session.patientId, photo.id, `/capture/${session.id}`)}
+                  className="mt-1 flex min-h-11 items-center text-base font-medium text-primary"
+                >
+                  Edit
+                </Link>
+              ) : null}
             </li>
           ))}
         </ul>
       ) : null}
-      {locked || alreadySaved ? (
-        <p className="text-base text-muted-foreground">
-          {alreadySaved ? savedAngleMessage(angle?.name ?? "This photograph", session.sessionType) : "This session is closed."}
-        </p>
+      {savedHold && !pendingFile ? (
+        <SavedVisitActions
+          session={session}
+          photoId={savedHold.photoId}
+          remainingAngles={angles.filter((item) => !saved.has(item.id)).length}
+          saving={saving}
+          onFinish={() => void finish("complete")}
+          onNextAngle={() => {
+            const next = angles.findIndex((item) => !saved.has(item.id));
+            releaseHold();
+            if (next >= 0) {
+              setAngleIndex(next);
+            }
+          }}
+          onAddAnother={releaseHold}
+        />
+      ) : locked || alreadySaved ? (
+        <div className="flex flex-col gap-3">
+          <p className="text-base text-muted-foreground">
+            {alreadySaved ? savedAngleMessage(angle?.name ?? "This photograph", session.sessionType) : "This session is closed."}
+          </p>
+          {alreadySaved && savedPhoto && session.patientId ? (
+            <Link
+              href={photographEditHref(session.patientId, savedPhoto.id, `/capture/${session.id}`)}
+              className={buttonVariants({ size: "lg", variant: "outline", className: "w-full" })}
+            >
+              Edit this photograph
+            </Link>
+          ) : null}
+        </div>
       ) : pendingFile ? (
         <div className="flex flex-col gap-3">
           {reviewAssessment ? (
@@ -514,6 +580,11 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
             <Button type="button" size="lg" className="w-full" onClick={() => void acceptPhotograph()} disabled={saving || !checksComplete || (reviewAssessment?.status === "poor" && overrideReason.trim().length < 3)}>
               {saving ? "Saving…" : "Use this photograph"}
             </Button>
+            {session.patientId ? (
+              <Button type="button" size="lg" variant="outline" className="w-full" onClick={() => void acceptPhotograph(true)} disabled={saving || !checksComplete || (reviewAssessment?.status === "poor" && overrideReason.trim().length < 3)}>
+                {saving ? "Saving…" : "Save and edit"}
+              </Button>
+            ) : null}
             <Button type="button" size="lg" variant="outline" className="w-full" onClick={resetReview} disabled={saving}>
               Retake
             </Button>
@@ -543,7 +614,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
       )}
       {free ? null : (
       <div className="grid grid-cols-2 gap-3">
-        <Button type="button" size="lg" variant="outline" className="w-full" disabled={angleIndex === 0} onClick={() => { resetReview(); setShowPreviousPhotograph(false); setAngleIndex((current) => current - 1); }}>
+        <Button type="button" size="lg" variant="outline" className="w-full" disabled={angleIndex === 0} onClick={() => { resetReview(); releaseHold(); setShowPreviousPhotograph(false); setAngleIndex((current) => current - 1); }}>
           Previous
         </Button>
         <Button
@@ -552,7 +623,7 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
           variant="outline"
           className="w-full"
           disabled={angleIndex >= angles.length - 1}
-          onClick={() => { resetReview(); setShowPreviousPhotograph(false); setAngleIndex((current) => current + 1); }}
+          onClick={() => { resetReview(); releaseHold(); setShowPreviousPhotograph(false); setAngleIndex((current) => current + 1); }}
         >
           Next photograph
         </Button>
@@ -621,6 +692,67 @@ export function CaptureWizard({ session, guidanceEnabled = false, guidelines = [
           This session is {session.status}. {uploadedCount} {uploadedCount === 1 ? "photograph was" : "photographs were"} saved.
         </p>
       )}
+    </div>
+  );
+}
+
+function SavedVisitActions({
+  session,
+  photoId,
+  remainingAngles,
+  saving,
+  onFinish,
+  onNextAngle,
+  onAddAnother,
+}: {
+  session: CaptureSessionView;
+  photoId: string;
+  remainingAngles: number;
+  saving: boolean;
+  onFinish: () => void;
+  onNextAngle: () => void;
+  onAddAnother: () => void;
+}) {
+  const step = savedVisitStep({
+    sessionType: session.sessionType,
+    unguided: !session.protocol,
+    remainingAngles,
+  });
+  const treatmentHref = session.patientId && session.treatmentId
+    ? `/patients/${session.patientId}/treatments/${session.treatmentId}`
+    : null;
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+      <h2 className="text-xl font-semibold">{step.title}</h2>
+      <p className="text-base leading-7 text-muted-foreground">{step.detail}</p>
+      {step.primary === "finish" ? (
+        <Button type="button" size="lg" className="w-full" disabled={saving} onClick={onFinish}>
+          {step.primaryLabel}
+        </Button>
+      ) : (
+        <Button type="button" size="lg" className="w-full" onClick={step.primary === "next-angle" ? onNextAngle : onAddAnother}>
+          {step.primaryLabel}
+        </Button>
+      )}
+      {step.secondaryLabel ? (
+        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onAddAnother}>
+          {step.secondaryLabel}
+        </Button>
+      ) : null}
+      {session.patientId ? (
+        <Link
+          href={photographEditHref(session.patientId, photoId, `/capture/${session.id}`)}
+          className={buttonVariants({ size: "lg", variant: "outline", className: "w-full" })}
+        >
+          Edit this photograph
+        </Link>
+      ) : null}
+      {treatmentHref ? (
+        <Link href={treatmentHref} className={buttonVariants({ size: "lg", variant: "outline", className: "w-full" })}>
+          Return to treatment
+        </Link>
+      ) : null}
     </div>
   );
 }

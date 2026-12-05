@@ -233,6 +233,21 @@ describe("capture error recovery", () => {
 });
 
 describe("capture visit labels", () => {
+  it("offers save and edit for a camera or uploaded photograph", async () => {
+    const user = userEvent.setup();
+    render(<CaptureWizard session={{ ...session, patientId: "patient-1", treatmentId: "treatment-1" }} />);
+    await user.upload(
+      screen.getByLabelText("Use a saved photograph"),
+      new File(["pixels"], "photo.jpg", { type: "image/jpeg" }),
+    );
+    const edit = await screen.findByRole("button", { name: "Save and edit" });
+    expect(edit).toBeDisabled();
+    for (const label of ["The face matches the guide.", "The lighting is even.", "The expression is neutral."]) {
+      await user.click(screen.getByRole("checkbox", { name: label }));
+    }
+    expect(edit).toBeEnabled();
+  });
+
   it("says later photographs in an open baseline belong to that same visit", () => {
     render(<CaptureWizard session={session} />);
     expect(screen.getByText("Baseline", { exact: true })).toBeInTheDocument();

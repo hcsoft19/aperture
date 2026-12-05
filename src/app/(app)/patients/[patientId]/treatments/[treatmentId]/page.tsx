@@ -23,6 +23,8 @@ import {
   listTreatmentSessions,
   listTreatmentPhotographs,
 } from "@/features/patients/queries";
+import { treatmentCaptureNext } from "@/features/capture/next-step";
+import { StartFollowUpButton } from "@/features/capture/start-follow-up-button";
 import { ReleaseButton, ShareButton } from "@/features/sharing/share-controls";
 import { listTreatmentComparisons } from "@/features/sharing/queries";
 import { guidelineLabel } from "@/features/guidelines/model";
@@ -91,10 +93,15 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
     listTreatmentComparisons(treatment.id),
     listTreatmentPhotographs(access.organizationId, treatment.id),
   ]);
-  const followUpDraft = sessions.find(
-    (session) =>
-      session.sessionType === "follow_up" && session.status === "draft",
-  );
+  const savedCounts: Record<string, number> = {};
+  for (const photo of savedPhotos) {
+    savedCounts[photo.sessionId] = (savedCounts[photo.sessionId] ?? 0) + 1;
+  }
+  const nextCapture = treatmentCaptureNext({
+    treatmentId: treatment.id,
+    sessions,
+    savedCounts,
+  });
   const hasBaseline = sessions.some(
     (session) =>
       session.sessionType === "baseline" && session.status === "completed",
@@ -213,20 +220,17 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
             ))}
           </ul>
         ) : null}
-        <Link
-          href={
-            followUpDraft
-              ? `/capture/${followUpDraft.id}`
-              : `/capture?treatment=${treatment.id}`
-          }
-          className={buttonVariants({ size: "lg", className: "mt-4 w-full sm:w-auto" })}
-        >
-          {followUpDraft
-            ? "Resume follow-up"
-            : hasBaseline
-              ? "Take follow-up photographs"
-              : "Photograph"}
-        </Link>
+        {nextCapture.kind === "open-follow-up" ? (
+          <StartFollowUpButton treatmentId={nextCapture.treatmentId} label={nextCapture.label} />
+        ) : (
+          <Link
+            href={nextCapture.href}
+            className={buttonVariants({ size: "lg", className: "mt-4 w-full sm:w-auto" })}
+          >
+            {nextCapture.label}
+          </Link>
+        )}
+        <p className="mt-2 text-base leading-7 text-muted-foreground">{nextCapture.note}</p>
       </div>
       <div>
         <h2 className="text-lg font-semibold">Comparisons</h2>

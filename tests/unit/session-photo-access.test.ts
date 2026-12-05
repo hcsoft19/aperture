@@ -26,6 +26,8 @@ function client(photo: unknown, bytes?: Uint8Array) {
   const query = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
+    order: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue({ data: photo, error: null }),
   };
   vi.mocked(createClient).mockResolvedValue({

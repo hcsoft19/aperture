@@ -168,6 +168,7 @@ export type TreatmentSessionSummary = {
   status: "draft" | "completed" | "cancelled";
   sessionDate: string;
   releasedToPatient: boolean;
+  protocolId: string | null;
 };
 
 export async function listTreatmentSessions(
@@ -176,7 +177,7 @@ export async function listTreatmentSessions(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("photo_sessions")
-    .select("id, session_type, status, session_date, released_to_patient")
+    .select("id, session_type, status, session_date, released_to_patient, protocol_id")
     .eq("treatment_id", treatmentId)
     .order("session_date", { ascending: false });
 
@@ -190,6 +191,7 @@ export async function listTreatmentSessions(
     status: session.status,
     sessionDate: session.session_date,
     releasedToPatient: session.released_to_patient,
+    protocolId: session.protocol_id,
   }));
 }
 
