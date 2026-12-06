@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readCardOrder, readEqualAngles } from "@/features/comparisons/group";
 import { createClient } from "@/lib/supabase/server";
 
 export type ChartInvitation = {
@@ -15,6 +16,11 @@ export type TreatmentComparisonSummary = {
   angleName: string;
   shared: boolean;
   aligned: boolean;
+  beforeSessionId: string;
+  afterSessionId: string;
+  takenAt: string;
+  cardOrder: number | null;
+  equalAngles: boolean;
 };
 
 export async function getChartLink(patientId: string) {
@@ -60,7 +66,7 @@ export async function listTreatmentComparisons(
   const { data, error } = await supabase
     .from("comparisons")
     .select(
-      "id, before_photo_id, after_photo_id, shared_with_patient, revoked_at, alignment, photos!comparisons_after_photo_id_fkey(photography_angles(name))",
+      "id, before_photo_id, after_photo_id, shared_with_patient, revoked_at, alignment, created_at, before:photos!comparisons_before_photo_id_fkey(session_id), after:photos!comparisons_after_photo_id_fkey(session_id, captured_at, created_at, photography_angles(name))",
     )
     .eq("treatment_id", treatmentId)
     .order("created_at", { ascending: false });
@@ -70,12 +76,9 @@ export async function listTreatmentComparisons(
   }
 
   return (data ?? []).map((row) => {
-    const photo = Array.isArray(row.photos) ? row.photos[0] : row.photos;
-    const angle = photo
-      ? Array.isArray(photo.photography_angles)
-        ? photo.photography_angles[0]
-        : photo.photography_angles
-      : null;
+    const photo = one(row.after);
+    const angle = photo ? one(photo.photography_angles) : null;
+    const before = one(row.before);
     const alignment = row.alignment;
     const aligned = Boolean(
       alignment &&
@@ -91,6 +94,18 @@ export async function listTreatmentComparisons(
       angleName: angle?.name ?? "Photograph",
       shared: row.shared_with_patient && row.revoked_at === null,
       aligned,
+      beforeSessionId: before?.session_id ?? "",
+      afterSessionId: photo?.session_id ?? "",
+      takenAt: photo?.captured_at ?? photo?.created_at ?? row.created_at,
+      cardOrder: readCardOrder(alignment),
+      equalAngles: readEqualAngles(alignment),
     };
   });
+}
+
+function one<T>(value: T | T[] | null): T | null {
+  if (Array.isArray(value)) {
+    return value[0] ?? null;
+  }
+  return value;
 }

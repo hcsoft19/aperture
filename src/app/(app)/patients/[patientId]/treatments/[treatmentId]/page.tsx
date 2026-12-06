@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { SessionPhotographs } from "@/features/capture/session-photographs";
 import { Suspense } from "react";
 
@@ -25,7 +24,9 @@ import {
 } from "@/features/patients/queries";
 import { treatmentCaptureNext } from "@/features/capture/next-step";
 import { StartFollowUpButton } from "@/features/capture/start-follow-up-button";
-import { ReleaseButton, ShareButton } from "@/features/sharing/share-controls";
+import { groupComparisons } from "@/features/comparisons/group";
+import { ClinicComparisonList } from "@/features/comparisons/clinic-comparison-list";
+import { ReleaseButton } from "@/features/sharing/share-controls";
 import { listTreatmentComparisons } from "@/features/sharing/queries";
 import { guidelineLabel } from "@/features/guidelines/model";
 import { RemoveTreatment } from "@/features/patients/remove-treatment";
@@ -94,9 +95,23 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
     listTreatmentPhotographs(access.organizationId, treatment.id),
   ]);
   const savedCounts: Record<string, number> = {};
+  const sessionPhotoCounts = new Map<string, number>();
   for (const photo of savedPhotos) {
     savedCounts[photo.sessionId] = (savedCounts[photo.sessionId] ?? 0) + 1;
+    sessionPhotoCounts.set(photo.sessionId, (sessionPhotoCounts.get(photo.sessionId) ?? 0) + 1);
   }
+  const comparisonCards = groupComparisons(comparisons, sessionPhotoCounts).map((card) => ({
+    id: card.id,
+    grouped: card.grouped,
+    frames: card.items.map((item) => ({
+      id: item.id,
+      angleName: item.angleName,
+      beforeId: item.beforeId,
+      afterId: item.afterId,
+      aligned: item.aligned,
+      shared: item.shared,
+    })),
+  }));
   const nextCapture = treatmentCaptureNext({
     treatmentId: treatment.id,
     sessions,
@@ -247,49 +262,7 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
                 : "Comparisons start after a finished baseline and a finished follow-up of the same angle."}
           </p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-3">
-            {comparisons.map((comparison) => (
-              <li
-                key={comparison.id}
-                className="flex flex-col gap-3 rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10"
-              >
-                <Link
-                  href={`/results/${comparison.id}`}
-                  className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
-                >
-                  {comparison.angleName} · Open comparison
-                </Link>
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    { id: comparison.beforeId, label: "Before" },
-                    { id: comparison.afterId, label: "After" },
-                  ].map((photo) => (
-                    <Link key={photo.id} href={`/results/${comparison.id}`}>
-                      <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-muted">
-                        <Image
-                          src={`/api/clinic-photos/${photo.id}`}
-                          alt={`${photo.label}: ${comparison.angleName}`}
-                          fill
-                          unoptimized
-                          sizes="300px"
-                          className="object-contain"
-                        />
-                      </div>
-                      <span className="mt-2 block text-sm">{photo.label}</span>
-                    </Link>
-                  ))}
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {comparison.aligned ? "Aligned" : "Not aligned"} ·{" "}
-                  {comparison.shared ? "Shared" : "Not shared"}
-                </p>
-                <ShareButton
-                  comparisonId={comparison.id}
-                  shared={comparison.shared}
-                />
-              </li>
-            ))}
-          </ul>
+          <ClinicComparisonList treatmentId={treatment.id} cards={comparisonCards} />
         )}
       </div>
     </section>

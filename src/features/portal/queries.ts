@@ -8,11 +8,12 @@ import {
   visibleComparisonIdsForTreatment,
   type PortalComparisonCandidate,
 } from "@/features/portal/patient-comparisons";
+import { groupComparisons, readCardOrder, readEqualAngles } from "@/features/comparisons/group";
 import { isUuid } from "@/lib/ids";
 import { createClient } from "@/lib/supabase/server";
 
 const comparisonColumns =
-  "id, treatment_id, alignment, shared_with_patient, revoked_at, before:photos!comparisons_before_photo_id_fkey(storage_path, photography_angles(name)), after:photos!comparisons_after_photo_id_fkey(storage_path)" as const;
+  "id, treatment_id, alignment, shared_with_patient, revoked_at, created_at, before:photos!comparisons_before_photo_id_fkey(storage_path, session_id, photography_angles(name)), after:photos!comparisons_after_photo_id_fkey(storage_path, session_id, captured_at, created_at)" as const;
 
 const DERIVATIVE_STORAGE_PATH =
   /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|jpeg|png)$/i;
@@ -65,12 +66,18 @@ export type ReleasedComparison = {
   afterZoom: number;
 };
 
+export type ReleasedComparisonCard = {
+  id: string;
+  frames: ReleasedComparison[];
+};
+
 export type ReleasedTreatment = {
   id: string;
   name: string;
   clinicName: string;
   sessions: { id: string; label: string; date: string; photos: ReleasedPhoto[] }[];
   comparisons: ReleasedComparison[];
+  comparisonCards: ReleasedComparisonCard[];
   edits: ReleasedPhoto[];
 };
 
@@ -235,6 +242,45 @@ export async function getReleasedTreatment(treatmentId: string): Promise<Release
     releasedEdits.map((edit) => edit.storagePath),
   );
 
+  const comparisons = comparisonRows.map((item) => {
+    const before = one(item.before);
+    const after = one(item.after);
+    const angle = before ? one(before.photography_angles) : null;
+    const alignment = readAlignment(item.alignment);
+    return {
+      released: {
+        id: item.id,
+        angleName: angle?.name ?? "Photograph",
+        aligned: alignment.aligned,
+        beforeUrl: before ? (urls.get(before.storage_path) ?? null) : null,
+        afterUrl: after ? (urls.get(after.storage_path) ?? null) : null,
+        x: alignment.x,
+        y: alignment.y,
+        rotation: alignment.rotation,
+        scale: alignment.scale,
+        layout: alignment.layout,
+        syncFraming: alignment.syncFraming,
+        beforeZoom: alignment.beforeZoom,
+        afterZoom: alignment.afterZoom,
+      } satisfies ReleasedComparison,
+      id: item.id,
+      beforeSessionId: before?.session_id ?? "",
+      afterSessionId: after?.session_id ?? "",
+      takenAt: after?.captured_at ?? after?.created_at ?? item.created_at,
+      cardOrder: readCardOrder(item.alignment),
+      equalAngles: readEqualAngles(item.alignment),
+    };
+  });
+  const releasedCounts = new Map<string, number>();
+  for (const session of sessionsResult.data ?? []) {
+    const uploaded = (session.photos ?? []).filter((photo) => photo.upload_status === "uploaded");
+    releasedCounts.set(session.id, uploaded.length);
+  }
+  const comparisonCards = groupComparisons(comparisons, releasedCounts).map((card) => ({
+    id: card.id,
+    frames: card.items.map((item) => item.released),
+  }));
+
   return {
     id: treatment.id,
     name: treatment.name,
@@ -254,27 +300,8 @@ export async function getReleasedTreatment(treatmentId: string): Promise<Release
           };
         }),
     })),
-    comparisons: comparisonRows.map((item) => {
-      const before = one(item.before);
-      const after = one(item.after);
-      const angle = before ? one(before.photography_angles) : null;
-      const alignment = readAlignment(item.alignment);
-      return {
-        id: item.id,
-        angleName: angle?.name ?? "Photograph",
-        aligned: alignment.aligned,
-        beforeUrl: before ? (urls.get(before.storage_path) ?? null) : null,
-        afterUrl: after ? (urls.get(after.storage_path) ?? null) : null,
-        x: alignment.x,
-        y: alignment.y,
-        rotation: alignment.rotation,
-        scale: alignment.scale,
-        layout: alignment.layout,
-        syncFraming: alignment.syncFraming,
-        beforeZoom: alignment.beforeZoom,
-        afterZoom: alignment.afterZoom,
-      };
-    }),
+    comparisons: comparisons.map((item) => item.released),
+    comparisonCards,
     edits: releasedEdits.map((edit) => ({
       id: edit.id,
       label: editedPhotographLabel(edit.angleName),

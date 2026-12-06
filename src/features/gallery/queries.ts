@@ -2,12 +2,14 @@ import "server-only";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { patientSearchTerm } from "@/features/patients/search";
+import { groupComparisons, readCardOrder, readEqualAngles } from "@/features/comparisons/group";
 import {
   galleryAlignment,
   sourceCredits,
   emptyGalleryFacets,
   GALLERY_PAGE_SIZE,
   type GalleryFacets,
+  type GalleryFrame,
   type GalleryPage,
   type GalleryPageInput,
   type GalleryResult,
@@ -55,9 +57,11 @@ export async function listClinicResults(
   const rows = data ?? [];
   const page = rows.slice(0, GALLERY_PAGE_SIZE);
   const last = page.at(-1);
+  const complete = !input.cursor && rows.length <= GALLERY_PAGE_SIZE;
+  const items = await groupGalleryPage(supabase, organizationId, await presentRows(supabase, page), true);
   return {
-    items: await presentRows(supabase, page),
-    total: count ?? 0,
+    items,
+    total: complete ? items.length : (count ?? 0),
     nextCursor:
       rows.length > GALLERY_PAGE_SIZE && last?.created_at && last.id
         ? { createdAt: last.created_at, id: last.id }
@@ -76,7 +80,9 @@ export async function getClinicResult(
     .eq("id", resultId)
     .maybeSingle();
   if (error) throw new Error("Could not load this result.");
-  return data ? ((await presentRows(supabase, [data]))[0] ?? null) : null;
+  if (!data) return null;
+  const [item] = await groupGalleryPage(supabase, organizationId, await presentRows(supabase, [data]), false);
+  return item ?? null;
 }
 export async function getGalleryFacets(
   organizationId: string,
@@ -197,4 +203,107 @@ async function presentRows(
         ]
       : [],
   );
+}
+
+async function groupGalleryPage(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  organizationId: string,
+  pageItems: GalleryResult[],
+  hideSecondary: boolean,
+): Promise<GalleryResult[]> {
+  const treatmentIds = [
+    ...new Set(
+      pageItems.flatMap((item) =>
+        item.entryKind === "clinical" && item.treatmentId ? [item.treatmentId] : [],
+      ),
+    ),
+  ];
+  if (treatmentIds.length === 0) {
+    return pageItems;
+  }
+
+  const { data: siblingRows, error } = await supabase
+    .from("clinic_gallery_entries")
+    .select("*")
+    .eq("organization_id", organizationId)
+    .eq("entry_kind", "clinical")
+    .in("treatment_id", treatmentIds);
+  if (error || !siblingRows?.length) {
+    return pageItems;
+  }
+
+  const siblings = await presentRows(supabase, siblingRows);
+  const photoIds = [
+    ...new Set(
+      siblings.flatMap((item) => [item.before.photoId, item.after.photoId].filter((id): id is string => Boolean(id))),
+    ),
+  ];
+  const photos = photoIds.length
+    ? await supabase.from("photos").select("id, session_id, captured_at, created_at").in("id", photoIds)
+    : { data: [], error: null };
+  if (photos.error) {
+    return pageItems;
+  }
+  const photoById = new Map((photos.data ?? []).map((photo) => [photo.id, photo]));
+  const sessionIds = [...new Set((photos.data ?? []).map((photo) => photo.session_id))];
+  const sessionPhotos = sessionIds.length
+    ? await supabase.from("photos").select("session_id").in("session_id", sessionIds).eq("upload_status", "uploaded")
+    : { data: [], error: null };
+  if (sessionPhotos.error) {
+    return pageItems;
+  }
+  const counts = new Map<string, number>();
+  for (const photo of sessionPhotos.data ?? []) {
+    counts.set(photo.session_id, (counts.get(photo.session_id) ?? 0) + 1);
+  }
+
+  const alignmentById = new Map(siblingRows.flatMap((row) => (row.id ? [[row.id, row.alignment] as const] : [])));
+  const members = siblings.flatMap((item) => {
+    const after = item.after.photoId ? photoById.get(item.after.photoId) : undefined;
+    if (!item.before.sessionId || !item.after.sessionId) {
+      return [];
+    }
+    return [
+      {
+        ...item,
+        beforeSessionId: item.before.sessionId,
+        afterSessionId: item.after.sessionId,
+        takenAt: after?.captured_at ?? after?.created_at ?? item.createdAt,
+        cardOrder: readCardOrder(alignmentById.get(item.id)),
+        equalAngles: readEqualAngles(alignmentById.get(item.id)),
+      },
+    ];
+  });
+  const cards = groupComparisons(members, counts);
+  const byMember = new Map(cards.flatMap((card) => card.items.map((item) => [item.id, card] as const)));
+  const seen = new Set<string>();
+  const output: GalleryResult[] = [];
+
+  for (const item of pageItems) {
+    const card = byMember.get(item.id);
+    if (!card?.grouped) {
+      output.push(item);
+      continue;
+    }
+    const frames: GalleryFrame[] = card.items.map((member) => ({
+      id: member.id,
+      angleName: member.angleName,
+      shared: member.shared,
+      alignment: member.alignment,
+      before: member.before,
+      after: member.after,
+    }));
+    if (!hideSecondary) {
+      output.push({ ...item, frames });
+      continue;
+    }
+    if (seen.has(card.id) || item.id !== card.id) {
+      continue;
+    }
+    seen.add(card.id);
+    const lead = card.items.find((member) => member.id === card.id) ?? card.items[0];
+    output.push({ ...lead, frames });
+  }
+
+  return output;
 }

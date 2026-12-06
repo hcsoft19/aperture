@@ -34,6 +34,7 @@ import {
   type GalleryPage,
   type GalleryResult,
 } from "./models";
+import { ComparisonCycleControls, useComparisonCycle } from "@/features/comparisons/cycle-controls";
 import { ResultDialog } from "./result-dialog";
 
 const defaults: GalleryFilters = { ...defaultGalleryFilters };
@@ -538,59 +539,80 @@ function ResultCard({
   result: GalleryResult;
   onOpen: () => void;
 }) {
+  const frames = result.frames ?? [];
+  const cycle = useComparisonCycle(frames.length);
+  const frame = frames.length > 1 ? frames[cycle.index] : undefined;
+  const previewId = frame?.id ?? result.id;
+  const angleName = frame?.angleName ?? result.angleName;
+  const alignment = frame?.alignment ?? result.alignment;
+
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={`View result: ${result.treatmentName}, ${result.patientName}`}
-      className="group block w-full overflow-hidden rounded-2xl border border-border bg-card text-left transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <div className="relative">
-        {result.entryKind === "session" ? (
-          <div className="relative aspect-[3/4] bg-muted">
-            <PreviewPhoto resultId={result.id} side="before" alt={result.angleName} transform={galleryPhotoTransform(result.alignment, "before")} />
-          </div>
-        ) : result.isPlate ? (
-          <div className="relative aspect-[3/2] overflow-hidden bg-muted">
-            <PreviewPhoto
-              resultId={result.id}
-              side="before"
-              alt={`Published before-and-after reference: ${result.treatmentName}`}
-              transform={galleryPhotoTransform(result.alignment, "before")}
-            />
-          </div>
-        ) : (
-          <div className="relative grid grid-cols-2 gap-px bg-border">
-            {([
-              ["Before", "before"],
-              ["After", "after"],
-            ] as const).map(([label, side]) => (
-              <div key={label} className="relative aspect-[3/4] overflow-hidden bg-muted">
-                <PreviewPhoto resultId={result.id} side={side} alt={`${label}: ${result.angleName}`} transform={galleryPhotoTransform(result.alignment, side)} />
-                <span className="absolute top-3 left-3 rounded-md bg-card/95 px-2.5 py-1 text-sm font-medium">
-                  {label}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-        <span className="absolute inset-x-3 bottom-3 rounded-xl bg-card/95 px-3 py-2">
-          <span className="block text-base font-medium">{result.treatmentName}</span>
-          <span className="block text-sm text-muted-foreground">
-            {result.entryKind === "session"
-              ? `Cover photograph · ${result.angleName}`
-              : result.entryKind === "clinical"
-                ? `${result.patientName} · Before and after · ${result.angleName}`
-                : `${result.patientName} · ${result.angleName}`}
+    <article className="overflow-hidden rounded-2xl border border-border bg-card">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`View result: ${result.treatmentName}, ${result.patientName}`}
+        className="group block w-full text-left transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <div className="relative">
+          {result.entryKind === "session" ? (
+            <div className="relative aspect-[3/4] bg-muted">
+              <PreviewPhoto resultId={previewId} side="before" alt={angleName} transform={galleryPhotoTransform(alignment, "before")} />
+            </div>
+          ) : result.isPlate ? (
+            <div className="relative aspect-[3/2] overflow-hidden bg-muted">
+              <PreviewPhoto
+                resultId={previewId}
+                side="before"
+                alt={`Published before-and-after reference: ${result.treatmentName}`}
+                transform={galleryPhotoTransform(alignment, "before")}
+              />
+            </div>
+          ) : (
+            <div className="relative grid grid-cols-2 gap-px bg-border">
+              {([
+                ["Before", "before"],
+                ["After", "after"],
+              ] as const).map(([label, side]) => (
+                <div key={label} className="relative aspect-[3/4] overflow-hidden bg-muted">
+                  <PreviewPhoto resultId={previewId} side={side} alt={`${label}: ${angleName}`} transform={galleryPhotoTransform(alignment, side)} />
+                  <span className="absolute top-3 left-3 rounded-md bg-card/95 px-2.5 py-1 text-sm font-medium">
+                    {label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          <span className="absolute inset-x-3 bottom-3 rounded-xl bg-card/95 px-3 py-2">
+            <span className="block text-base font-medium">{result.treatmentName}</span>
+            <span className="block text-sm text-muted-foreground">
+              {result.entryKind === "session"
+                ? `Cover photograph · ${angleName}`
+                : result.entryKind === "clinical"
+                  ? `${result.patientName} · Before and after · ${angleName}`
+                  : `${result.patientName} · ${angleName}`}
+            </span>
           </span>
-        </span>
-      </div>
-      {result.sourceCredits.length ? (
-        <span className="block px-3 py-2 text-sm leading-5 text-muted-foreground">
-          Image: {result.sourceCredits[0].author} · {result.sourceCredits[0].license}
-        </span>
+        </div>
+        {result.sourceCredits.length ? (
+          <span className="block px-3 py-2 text-sm leading-5 text-muted-foreground">
+            Image: {result.sourceCredits[0].author} · {result.sourceCredits[0].license}
+          </span>
+        ) : null}
+      </button>
+      {frames.length > 1 ? (
+        <div className="border-t border-border px-3 py-3">
+          <ComparisonCycleControls
+            length={frames.length}
+            index={cycle.index}
+            playing={cycle.playing}
+            onPrevious={() => cycle.setIndex((cycle.index - 1 + frames.length) % frames.length)}
+            onNext={() => cycle.setIndex((cycle.index + 1) % frames.length)}
+            onToggle={() => cycle.setPlaying((current) => !current)}
+          />
+        </div>
       ) : null}
-    </button>
+    </article>
   );
 }
 function PreviewPhoto({

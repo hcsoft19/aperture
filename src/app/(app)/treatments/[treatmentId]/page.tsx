@@ -7,7 +7,7 @@ import { BackLink } from "@/components/layout/back-link";
 import { getWorkspace } from "@/features/access/workspace";
 import { ChartMessage } from "@/features/patients/chart-message";
 import { formatChartDate } from "@/features/patients/labels";
-import { ReleasedComparisonView } from "@/features/portal/released-comparison";
+import { ReleasedComparisonDeck } from "@/features/comparisons/released-comparison-deck";
 import { getReleasedTreatment } from "@/features/portal/queries";
 import { isUuid } from "@/lib/ids";
 
@@ -85,12 +85,10 @@ async function ReleasedTreatmentContent({ params }: ReleasedTreatmentPageProps) 
           </ul>
         </div>
       ) : null}
-      {treatment.comparisons.length > 0 ? (
+      {treatment.comparisonCards.length > 0 ? (
         <div className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold">Comparisons</h2>
-          {treatment.comparisons.map((comparison) => (
-            <ReleasedComparisonView key={comparison.id} comparison={comparison} />
-          ))}
+          <ReleasedComparisonDeck cards={treatment.comparisonCards} />
         </div>
       ) : null}
     </section>

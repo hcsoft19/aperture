@@ -6,14 +6,67 @@ import { useState } from "react";
 import { ArrowUpRight, Columns2, Layers2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { SliderAdjustToggle, sliderAdjustClass } from "@/components/slider-adjust";
-import { galleryDate, galleryPhotoTransform, genderLabel, type GalleryResult } from "./models";
+import { saveComparisonOrderAction } from "@/features/comparisons/actions";
+import {
+  ComparisonCycleControls,
+  ComparisonOrderControls,
+  useComparisonCycle,
+} from "@/features/comparisons/cycle-controls";
+import { galleryDate, galleryPhotoTransform, genderLabel, type GalleryFrame, type GalleryResult } from "./models";
 
-export function ResultView({ result }: { result: GalleryResult }) {
+export function ResultView({ result: source }: { result: GalleryResult }) {
+  const [frames, setFrames] = useState<GalleryFrame[]>(source.frames ?? []);
+  const [orderMessage, setOrderMessage] = useState<string | null>(null);
+  const [orderPending, setOrderPending] = useState(false);
+  const cycle = useComparisonCycle(frames.length);
+  const shown = frames.length > 1 ? (frames[cycle.index] ?? frames[0]) : undefined;
+  const result: GalleryResult = shown
+    ? {
+        ...source,
+        id: shown.id,
+        angleName: shown.angleName,
+        alignment: shown.alignment,
+        before: shown.before,
+        after: shown.after,
+        shared: shown.shared,
+      }
+    : source;
   const [mode, setMode] = useState<"pair" | "slider" | "stack">(() =>
     result.alignment.layout === "side_by_side" ? "pair" : result.alignment.layout,
   );
   const [split, setSplit] = useState(50);
   const [slidersOn, setSlidersOn] = useState(false);
+
+  async function moveFrame(index: number, direction: -1 | 1) {
+    if (!source.treatmentId) {
+      return;
+    }
+    const next = index + direction;
+    if (next < 0 || next >= frames.length) {
+      return;
+    }
+    const reordered = [...frames];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(next, 0, moved);
+    const currentId = frames[cycle.index]?.id;
+    setFrames(reordered);
+    if (currentId) {
+      const nextIndex = reordered.findIndex((item) => item.id === currentId);
+      if (nextIndex >= 0) {
+        cycle.setIndex(nextIndex);
+      }
+    }
+    setOrderPending(true);
+    const saved = await saveComparisonOrderAction({
+      treatmentId: source.treatmentId,
+      comparisonIds: reordered.map((item) => item.id),
+    });
+    setOrderMessage(saved.message);
+    setOrderPending(false);
+    if (!saved.ok) {
+      setFrames(frames);
+    }
+  }
   const treatmentUrl = `/patients/${result.patientId}/treatments/${result.treatmentId}`;
   const beforeTransform = galleryPhotoTransform(result.alignment, "before");
   const afterTransform = galleryPhotoTransform(result.alignment, "after");
@@ -284,6 +337,27 @@ export function ResultView({ result }: { result: GalleryResult }) {
             <p className="mt-2 whitespace-pre-wrap text-base leading-7">
               {result.notes}
             </p>
+          </div>
+        ) : null}
+        {frames.length > 1 ? (
+          <div className="flex flex-col gap-3">
+            <ComparisonCycleControls
+              length={frames.length}
+              index={cycle.index}
+              playing={cycle.playing}
+              onPrevious={() => cycle.setIndex((cycle.index - 1 + frames.length) % frames.length)}
+              onNext={() => cycle.setIndex((cycle.index + 1) % frames.length)}
+              onToggle={() => cycle.setPlaying((current) => !current)}
+            />
+            {source.treatmentId ? (
+              <ComparisonOrderControls
+                frames={frames}
+                pending={orderPending}
+                onMove={(index, direction) => void moveFrame(index, direction)}
+              />
+            ) : null}
+            {orderPending ? <p className="text-base text-muted-foreground" role="status">Saving order…</p> : null}
+            {orderMessage ? <p className="text-base text-muted-foreground" role="status">{orderMessage}</p> : null}
           </div>
         ) : null}
         <div className="mt-auto flex flex-col gap-2 border-t border-border pt-4">

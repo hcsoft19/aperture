@@ -121,6 +121,15 @@ export type GalleryResult = {
     beforeZoom: number;
     afterZoom: number;
   };
+  frames?: GalleryFrame[];
+};
+export type GalleryFrame = {
+  id: string;
+  angleName: string;
+  shared: boolean;
+  alignment: GalleryResult["alignment"];
+  before: GalleryResult["before"];
+  after: GalleryResult["after"];
 };
 export type GalleryPage = {
   items: GalleryResult[];

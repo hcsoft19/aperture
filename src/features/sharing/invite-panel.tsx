@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { invitePatientAction, revokeInvitationAction } from "@/features/sharing/actions";
+import { InvitationShare } from "@/features/sharing/invitation-share";
 import type { ChartInvitation } from "@/features/sharing/queries";
 
 export function InvitePanel({
@@ -34,9 +35,12 @@ export function InvitePanel({
         </p>
       ) : null}
       {link ? (
-        <p className="break-all rounded-lg bg-muted px-3 py-3 text-base">
-          <a href={link} className="font-medium text-primary">{link}</a>
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="break-all rounded-lg bg-muted px-3 py-3 text-base">
+            <a href={link} className="font-medium text-primary">{link}</a>
+          </p>
+          <InvitationShare link={link} />
+        </div>
       ) : null}
       {invitation ? (
         <div className="flex flex-col gap-3">
