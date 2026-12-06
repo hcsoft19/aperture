@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { galleryAlignment, galleryPhotoTransform, type GalleryResult } from "@/features/gallery/models";
 import { ResultView } from "@/features/gallery/result-view";
 
+vi.mock("@/features/comparisons/actions", () => ({
+  saveComparisonOrderAction: vi.fn(),
+}));
 vi.mock("next/image", () => ({
   default: ({
     alt,

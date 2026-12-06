@@ -3,6 +3,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { ResultDialog } from "@/features/gallery/result-dialog";
+
+vi.mock("@/features/comparisons/actions", () => ({
+  saveComparisonOrderAction: vi.fn(),
+}));
 vi.mock("@/features/gallery/actions", () => ({
   loadGalleryResult: vi
     .fn()
