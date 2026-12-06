@@ -5,6 +5,7 @@ import {
   choosePatientForTemplateHref,
   newTreatmentFromTemplateHref,
   parseFollowUpDaysInput,
+  templateFormValues,
   templateQueryId,
   templatesForOrganization,
   treatmentFormValuesFromDraft,
@@ -149,6 +150,23 @@ describe("applyTemplate", () => {
       followUpDays: 14,
       status: "planned",
     });
+  });
+});
+
+describe("editing a template", () => {
+  it("fills the form from the saved template and leaves the template unchanged", () => {
+    const source = template({ protocolCode: "", followUpDays: null });
+    const snapshot = structuredClone(source);
+
+    expect(templateFormValues(source)).toEqual({
+      name: "Lip filler",
+      category: "Injectables",
+      bodyArea: "Lips",
+      protocolCode: "",
+      followUpDays: "",
+    });
+    expect(templateFormValues(template({ followUpDays: 14 })).followUpDays).toBe("14");
+    expect(source).toEqual(snapshot);
   });
 });
 

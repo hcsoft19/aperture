@@ -46,7 +46,12 @@ type TreatmentTemplateInsert = {
 };
 
 type TreatmentTemplateUpdate = {
-  archived_at: string;
+  name?: string;
+  category?: string;
+  body_area?: string;
+  protocol_code?: string | null;
+  follow_up_days?: number | null;
+  archived_at?: string;
 };
 
 type TreatmentTemplateDatabase = {
@@ -209,6 +214,67 @@ export async function createTreatmentTemplateAction(
   }
 
   revalidatePath("/clinic/templates");
+  return { status: "saved" };
+}
+
+export async function updateTreatmentTemplateAction(
+  templateId: string,
+  values: unknown,
+): Promise<TemplateActionResult> {
+  if (!isUuid(templateId)) {
+    return { status: "error", message: "The template could not be saved." };
+  }
+
+  const parsed = treatmentTemplateSchema.safeParse(values);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Check the template and try again.",
+    };
+  }
+
+  const workspace = await staffWorkspace();
+  if (!workspace?.activeMembership) {
+    return {
+      status: "error",
+      message: "Treatment templates are limited to clinic staff.",
+    };
+  }
+  if (workspace.activeMembership.role !== "clinic_admin") {
+    return {
+      status: "error",
+      message: "Only a clinic administrator can edit a template.",
+    };
+  }
+
+  const supabase = await createClient();
+  const protocolCode = parsed.data.protocolCode
+    ? await findAssignableGuideline(workspace.activeMembership.organizationId, parsed.data.protocolCode)
+    : null;
+  if (parsed.data.protocolCode && !protocolCode) {
+    return { status: "error", message: "That guideline is not available." };
+  }
+
+  const { data, error } = await treatmentTemplates(supabase)
+    .update({
+      name: parsed.data.name,
+      category: parsed.data.category,
+      body_area: parsed.data.bodyArea,
+      protocol_code: parsed.data.protocolCode ? parsed.data.protocolCode : null,
+      follow_up_days: parsed.data.followUpDays,
+    })
+    .eq("id", templateId)
+    .eq("organization_id", workspace.activeMembership.organizationId)
+    .is("archived_at", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !data) {
+    return { status: "error", message: "The template could not be saved." };
+  }
+
+  revalidatePath("/clinic/templates");
+  revalidatePath(`/clinic/templates/${templateId}`);
   return { status: "saved" };
 }
 

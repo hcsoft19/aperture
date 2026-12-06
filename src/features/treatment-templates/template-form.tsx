@@ -9,9 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GuidelineSelect } from "@/features/guidelines/guideline-select";
 import type { GuidelineChoice } from "@/features/guidelines/model";
-import { createTreatmentTemplateAction } from "@/features/treatment-templates/actions";
 import {
+  createTreatmentTemplateAction,
+  updateTreatmentTemplateAction,
+} from "@/features/treatment-templates/actions";
+import {
+  templateFormValues,
   treatmentTemplateSchema,
+  type TreatmentTemplate,
   type TreatmentTemplateInput,
   type TreatmentTemplateValues,
 } from "@/features/treatment-templates/model";
@@ -24,35 +29,48 @@ const emptyTemplate: TreatmentTemplateInput = {
   followUpDays: "",
 };
 
-export function TreatmentTemplateForm({ guidelines }: { guidelines: GuidelineChoice[] }) {
+export function TreatmentTemplateForm({
+  guidelines,
+  template = null,
+}: {
+  guidelines: GuidelineChoice[];
+  template?: TreatmentTemplate | null;
+}) {
+  const editing = template !== null;
   const [message, setMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const form = useForm<TreatmentTemplateInput, unknown, TreatmentTemplateValues>({
     resolver: zodResolver(treatmentTemplateSchema),
-    defaultValues: emptyTemplate,
+    defaultValues: template ? templateFormValues(template) : emptyTemplate,
   });
   const errors = form.formState.errors;
+  const fieldPrefix = editing ? "edit-template" : "template";
 
   const onSubmit = form.handleSubmit(async (values) => {
     setMessage(null);
     setSaved(false);
-    const result = await createTreatmentTemplateAction(values);
+    const result = editing
+      ? await updateTreatmentTemplateAction(template.id, values)
+      : await createTreatmentTemplateAction(values);
     if (result.status === "error") {
       setMessage(result.message);
       return;
     }
-    form.reset(emptyTemplate);
+    if (!editing) {
+      form.reset(emptyTemplate);
+    }
     setSaved(true);
   });
 
   return (
-    <section aria-labelledby="new-template-heading" className="max-w-md">
-      <h2 id="new-template-heading" className="text-2xl font-semibold tracking-tight">
-        New template
+    <section aria-labelledby={`${fieldPrefix}-heading`} className="max-w-md">
+      <h2 id={`${fieldPrefix}-heading`} className="text-2xl font-semibold tracking-tight">
+        {editing ? "Edit template" : "New template"}
       </h2>
       <p className="mt-2 text-base leading-7 text-muted-foreground">
-        Save a reusable treatment for this clinic. Applying it later starts a new
-        draft and leaves existing treatments unchanged.
+        {editing
+          ? "Change this template for the next treatment you start. Treatments already on a chart stay as they are."
+          : "Save a reusable treatment for this clinic. Applying it later starts a new draft and leaves existing treatments unchanged."}
       </p>
       <form className="mt-5 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
         {message ? (
@@ -62,46 +80,46 @@ export function TreatmentTemplateForm({ guidelines }: { guidelines: GuidelineCho
         ) : null}
         {saved ? (
           <p className="text-base text-foreground" role="status">
-            Template saved.
+            {editing ? "Template updated." : "Template saved."}
           </p>
         ) : null}
         <TextField
-          id="template-name"
+          id={`${fieldPrefix}-name`}
           label="Template name"
           error={errors.name?.message}
           registration={form.register("name")}
         />
         <TextField
-          id="template-category"
+          id={`${fieldPrefix}-category`}
           label="Category"
           error={errors.category?.message}
           registration={form.register("category")}
         />
         <TextField
-          id="template-body-area"
+          id={`${fieldPrefix}-body-area`}
           label="Body area"
           error={errors.bodyArea?.message}
           registration={form.register("bodyArea")}
         />
         <div className="flex flex-col gap-2">
-          <Label className="text-base" htmlFor="template-protocol">
+          <Label className="text-base" htmlFor={`${fieldPrefix}-protocol`}>
             Photography guideline
           </Label>
           <GuidelineSelect
-            id="template-protocol"
+            id={`${fieldPrefix}-protocol`}
             choices={guidelines}
             current={form.watch("protocolCode") ?? ""}
             registration={form.register("protocolCode")}
-            describedBy={errors.protocolCode ? "template-protocol-error" : undefined}
+            describedBy={errors.protocolCode ? `${fieldPrefix}-protocol-error` : undefined}
           />
           {errors.protocolCode?.message ? (
-            <p id="template-protocol-error" className="text-base text-destructive" role="alert">
+            <p id={`${fieldPrefix}-protocol-error`} className="text-base text-destructive" role="alert">
               {errors.protocolCode.message}
             </p>
           ) : null}
         </div>
         <TextField
-          id="template-follow-up"
+          id={`${fieldPrefix}-follow-up`}
           label="Follow-up days"
           hint="Optional. Enter 1 to 3650 days, or leave blank."
           error={errors.followUpDays?.message}
@@ -111,10 +129,14 @@ export function TreatmentTemplateForm({ guidelines }: { guidelines: GuidelineCho
         <Button
           type="submit"
           size="lg"
-          className="cursor-pointer"
+          className="w-full cursor-pointer sm:w-auto"
           disabled={form.formState.isSubmitting}
         >
-          {form.formState.isSubmitting ? "Saving template…" : "Save template"}
+          {form.formState.isSubmitting
+            ? "Saving template…"
+            : editing
+              ? "Save changes"
+              : "Save template"}
         </Button>
       </form>
     </section>

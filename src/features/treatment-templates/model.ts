@@ -129,6 +129,22 @@ export function newTreatmentFromTemplateHref(patientId: string, templateId: stri
   return `/patients/${encodeURIComponent(patientId)}/treatments/new?template=${encodeURIComponent(templateId)}`;
 }
 
+export function templateFormValues(template: {
+  name: string;
+  category: string;
+  bodyArea: string;
+  protocolCode: string;
+  followUpDays: number | null;
+}): TreatmentTemplateInput {
+  return {
+    name: template.name,
+    category: template.category,
+    bodyArea: template.bodyArea,
+    protocolCode: template.protocolCode,
+    followUpDays: template.followUpDays === null ? "" : String(template.followUpDays),
+  };
+}
+
 export function treatmentFormValuesFromDraft(draft: TreatmentDraft) {
   return {
     name: draft.name,

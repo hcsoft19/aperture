@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { archiveTreatmentTemplateAction } from "@/features/treatment-templates/actions";
 import {
   choosePatientForTemplateHref,
@@ -68,20 +69,35 @@ export function TreatmentTemplateList({
                   <dd>{followUpLabel(template.followUpDays)}</dd>
                 </div>
               </dl>
-              <div className="mt-4 flex flex-wrap gap-3">
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <Link
                   href={choosePatientForTemplateHref(template.id)}
-                  className={buttonVariants({ size: "lg" })}
+                  className={buttonVariants({ size: "lg", className: "w-full sm:w-auto" })}
                   aria-label={`Start a treatment from ${template.name}`}
                 >
                   Start treatment
                 </Link>
                 {canArchive ? (
+                  <Link
+                    href={`/clinic/templates/${template.id}`}
+                    className={cn(
+                    buttonVariants({
+                      size: "lg",
+                      variant: "outline",
+                      className: "w-full sm:w-auto",
+                    }),
+                  )}
+                    aria-label={`Edit ${template.name}`}
+                  >
+                    Edit
+                  </Link>
+                ) : null}
+                {canArchive ? (
                   <Button
                     type="button"
                     size="lg"
                     variant="outline"
-                    className="cursor-pointer"
+                    className="w-full cursor-pointer sm:w-auto"
                     disabled={pendingId !== null}
                     aria-label={`Archive ${template.name}`}
                     onClick={() => onArchive(template)}

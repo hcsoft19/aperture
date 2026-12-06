@@ -62,8 +62,8 @@ async function TreatmentTemplatesContent() {
         <TreatmentTemplateForm guidelines={guidelines} />
       ) : (
         <p className="max-w-2xl text-base leading-7 text-muted-foreground">
-          You can review this clinic&apos;s templates. A clinic administrator can add
-          or archive them.
+          You can review this clinic&apos;s templates. A clinic administrator can add,
+          edit, or archive them.
         </p>
       )}
       {listed.status === "error" ? (
