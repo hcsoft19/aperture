@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Crop, Eye, RectangleHorizontal, RotateCw, Sparkles } from "lucide-react";
+import { Crop, Eye, RectangleHorizontal, Redo2, RotateCw, Sparkles, Undo2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   finalizeDerivativeAction,
@@ -410,27 +410,35 @@ export function PhotoEditor({
   const canDownload = Boolean(bitmap) && !dirty && Boolean(revisionId) && !busy;
 
   return (
-    <section className="fixed inset-x-0 top-[calc(4.25rem+env(safe-area-inset-top))] bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-col gap-3 overflow-hidden bg-background px-3 pt-2 lg:static lg:inset-auto lg:z-auto lg:grid lg:h-auto lg:min-h-[calc(100dvh-8rem)] lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-4 lg:overflow-visible lg:bg-transparent lg:px-0 lg:pt-0">
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex items-center gap-2">
+    <section className="fixed inset-0 z-40 flex flex-col gap-2 overflow-hidden bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] lg:static lg:inset-auto lg:z-auto lg:grid lg:h-auto lg:min-h-[calc(100dvh-8rem)] lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-4 lg:overflow-visible lg:bg-transparent lg:pt-0 lg:pb-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 lg:gap-3">
+        <div className="flex items-center gap-1 px-2 lg:gap-2 lg:px-0">
           <Link
             href={backHref}
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-base font-medium"
+            className="inline-flex min-h-11 items-center rounded-md px-2 text-base font-medium lg:px-3"
             onClick={(event) => {
               if (dirty && !window.confirm("Leave without saving this edit?")) event.preventDefault();
             }}
           >
             Back
           </Link>
-          <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">{angleName}</h1>
-          <button type="button" className="min-h-11 shrink-0 rounded-md bg-primary px-4 text-base font-medium text-primary-foreground disabled:opacity-50" disabled={busy} onClick={() => void save()}>
+          <h1 className="min-w-0 flex-1 truncate text-base font-semibold lg:text-xl">{angleName}</h1>
+          <button type="button" className="inline-flex h-11 w-12 shrink-0 flex-col items-center justify-center rounded-md text-xs font-medium disabled:opacity-40" disabled={history.past.length === 0} onClick={() => setHistory(undoHistory)}>
+            <Undo2 aria-hidden="true" className="size-4" />
+            Undo
+          </button>
+          <button type="button" className="inline-flex h-11 w-12 shrink-0 flex-col items-center justify-center rounded-md text-xs font-medium disabled:opacity-40" disabled={history.future.length === 0} onClick={() => setHistory(redoHistory)}>
+            <Redo2 aria-hidden="true" className="size-4" />
+            Redo
+          </button>
+          <button type="button" className="min-h-11 shrink-0 rounded-md bg-primary px-3 text-base font-medium text-primary-foreground disabled:opacity-50 lg:px-4" disabled={busy} onClick={() => void save()}>
             Save
           </button>
         </div>
-        {error ? <p role="alert" className="text-base">{error}</p> : null}
-        {message ? <p role="status" className="text-base">{message}</p> : null}
+        {error ? <p role="alert" className="px-2 text-base lg:px-0">{error}</p> : null}
+        {message ? <p role="status" className="px-2 text-base lg:px-0">{message}</p> : null}
         <div
-          className="relative min-h-0 flex-1 overflow-hidden rounded-2xl ring-2 ring-primary/60"
+          className="relative min-h-0 flex-1 overflow-hidden bg-muted ring-2 ring-primary/60 lg:rounded-2xl"
           style={{ background: stageBackground, touchAction: "none" }}
           onDoubleClick={() => patch((current) => ({ ...current, view: { zoom: 1, panX: 0, panY: 0 } }))}
           onPointerDown={stagePointerDown}
@@ -438,17 +446,9 @@ export function PhotoEditor({
           onPointerUp={stagePointerEnd}
           onPointerCancel={stagePointerEnd}
         >
-          <p className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-card/95 px-3 py-1 text-sm font-medium text-primary">
+          <p className="pointer-events-none absolute top-2 left-2 z-10 rounded-full bg-card/95 px-2 py-1 text-sm font-medium text-primary">
             Uploaded photograph
           </p>
-          <div className="absolute top-3 right-3 z-10 flex gap-2">
-            <button type="button" className="min-h-11 rounded-md bg-card/95 px-3 text-base font-medium disabled:opacity-40" disabled={history.past.length === 0} onClick={() => setHistory(undoHistory)}>
-              Undo
-            </button>
-            <button type="button" className="min-h-11 rounded-md bg-card/95 px-3 text-base font-medium disabled:opacity-40" disabled={history.future.length === 0} onClick={() => setHistory(redoHistory)}>
-              Redo
-            </button>
-          </div>
           <div
             className="mx-auto h-full"
             style={{
@@ -585,10 +585,16 @@ export function PhotoEditor({
           ) : null}
         </div>
       </div>
-      <div className="flex flex-col gap-3">
-        <SliderAdjustToggle id="editor-sliders" checked={slidersOn} onChange={setSlidersOn} />
+      <div className="flex shrink-0 flex-col gap-2 px-2 pb-2 lg:gap-3 lg:px-0 lg:pb-0">
+        <div className="hidden lg:block">
+          <SliderAdjustToggle id="editor-sliders" checked={slidersOn} onChange={setSlidersOn} />
+        </div>
+        <div className={`${tool === "look" && !optionsOpen ? "hidden lg:flex" : "flex"} max-h-[min(16rem,38dvh)] flex-col gap-3 overflow-y-auto rounded-2xl bg-card p-3 ring-1 ring-foreground/10 lg:max-h-[calc(100dvh-16rem)]`}>
+          <div className="lg:hidden">
+            <SliderAdjustToggle id="editor-sliders-sheet" checked={slidersOn} onChange={setSlidersOn} />
+          </div>
         {tool === "look" ? (
-          <div className="flex max-h-[34dvh] flex-col gap-3 overflow-y-auto rounded-2xl bg-card p-3 ring-1 ring-foreground/10 lg:max-h-[calc(100dvh-16rem)]">
+          <div className="flex flex-col gap-3">
             <SizeControl enabled={slidersOn} label="Zoom" value={edit.view.zoom} min={1} max={3} step={0.01} onChange={(zoom) => patch((current) => ({ ...current, view: { ...current.view, zoom } }))} />
             <button type="button" className="min-h-11 self-start rounded-md border px-3 text-base" onClick={() => patch((current) => ({ ...current, view: { zoom: 1, panX: 0, panY: 0 } }))}>Reset zoom</button>
             {optionsOpen ? (
@@ -624,14 +630,14 @@ export function PhotoEditor({
                 </div>
               </div>
             ) : (
-              <button type="button" className="min-h-11 w-full rounded-xl border bg-card px-3 text-base font-medium" onClick={() => setOptionsOpen(true)}>
+              <button type="button" className="hidden min-h-11 w-full items-center justify-center rounded-xl border bg-card px-3 text-base font-medium lg:flex" onClick={() => setOptionsOpen(true)}>
                 Photograph options
               </button>
             )}
           </div>
         ) : null}
         {tool !== "look" ? (
-          <div className="flex max-h-[34dvh] flex-col gap-3 overflow-y-auto rounded-2xl bg-card p-3 ring-1 ring-foreground/10 lg:max-h-[calc(100dvh-16rem)]">
+          <div className="flex flex-col gap-3">
             {tool === "cover" ? (
               <>
                 <div className="flex flex-wrap gap-2">
@@ -752,6 +758,12 @@ export function PhotoEditor({
               </>
             ) : null}
           </div>
+        ) : null}
+        </div>
+        {tool === "look" && !optionsOpen ? (
+          <button type="button" className="min-h-11 w-full rounded-xl border bg-card px-3 text-base font-medium lg:hidden" onClick={() => setOptionsOpen(true)}>
+            Photograph options
+          </button>
         ) : null}
         <div className="grid grid-cols-5 gap-1 rounded-2xl bg-card p-1 ring-1 ring-foreground/10" role="group" aria-label="Editing tools">
           {tools.map((item) => {
