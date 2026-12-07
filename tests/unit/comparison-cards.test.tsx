@@ -206,9 +206,23 @@ describe("grouped comparison card", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Play comparisons" })).toBeDisabled();
-    expect(screen.getByText(/This treatment has one before-and-after/)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Photograph order" })).not.toBeInTheDocument();
+    const play = screen.getByRole("button", { name: "Play comparisons" });
+    expect(play).toBeEnabled();
+    expect(play).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("heading", { name: "Photograph order" })).toBeInTheDocument();
+    expect(screen.getByText("1. Before")).toBeInTheDocument();
+    expect(screen.getByText("2. Follow-up")).toBeInTheDocument();
+    expect(screen.getByText(/One baseline and one follow-up are enough/)).toBeInTheDocument();
+
+    fireEvent.click(play);
+    expect(screen.getByRole("button", { name: "Stop comparison playback" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Photograph 1 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Before: Photograph" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Follow-up: Photograph" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next photograph" }));
+    expect(screen.getByText("Photograph 2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Follow-up: Photograph" })).toBeInTheDocument();
   });
 
   it("shows play and order for photographs that have no angle", () => {

@@ -12,7 +12,7 @@ export function useComparisonCycle(length: number) {
   const safeIndex = length === 0 ? 0 : Math.min(index, length - 1);
 
   useEffect(() => {
-    if (!playing || length < 2) {
+    if (!playing || length < 1) {
       return;
     }
     const timer = window.setInterval(() => {
@@ -31,6 +31,7 @@ export function ComparisonCycleControls({
   onPrevious,
   onNext,
   onToggle,
+  itemName = "Comparison",
 }: {
   length: number;
   index: number;
@@ -38,24 +39,23 @@ export function ComparisonCycleControls({
   onPrevious: () => void;
   onNext: () => void;
   onToggle: () => void;
+  itemName?: string;
 }) {
   if (length < 1) {
     return null;
   }
 
-  const single = length < 2;
-
   return (
     <div className="flex flex-col gap-2">
       <p className="text-base" aria-live="polite">
-        Comparison {index + 1} of {length}
+        {itemName} {index + 1} of {length}
       </p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onPrevious} disabled={single}>
-          Previous comparison
+        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onPrevious}>
+          Previous {itemName.toLowerCase()}
         </Button>
-        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onNext} disabled={single}>
-          Next comparison
+        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onNext}>
+          Next {itemName.toLowerCase()}
         </Button>
       </div>
       <Button
@@ -65,14 +65,11 @@ export function ComparisonCycleControls({
         className="w-full sm:w-auto"
         aria-pressed={playing}
         onClick={onToggle}
-        disabled={single}
       >
         {playing ? "Stop comparison playback" : "Play comparisons"}
       </Button>
       <p className="text-base text-muted-foreground">
-        {single
-          ? "This treatment has one before-and-after. Another pair joins this card. Each picture then stays for 4 seconds."
-          : "Playback stays off until you turn it on. Each comparison stays for 4 seconds."}
+        Playback stays off until you turn it on. Each {itemName.toLowerCase()} stays for 4 seconds. One baseline and one follow-up are enough.
       </p>
     </div>
   );
@@ -94,7 +91,7 @@ export function ComparisonOrderControls({
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-base font-semibold">Photograph order</h3>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-base text-muted-foreground">
         The first photograph is shown first. This order is the order the photographs were taken until you change it.
       </p>
       <ol className="flex flex-col gap-2" aria-label="Photograph order">
