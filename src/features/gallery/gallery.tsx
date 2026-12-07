@@ -34,7 +34,11 @@ import {
   type GalleryPage,
   type GalleryResult,
 } from "./models";
-import { ComparisonCycleControls, useComparisonCycle } from "@/features/comparisons/cycle-controls";
+import {
+  HomeComparisonControls,
+  comparisonPlaybackStorageKey,
+  useComparisonCycle,
+} from "@/features/comparisons/cycle-controls";
 import { ResultDialog } from "./result-dialog";
 
 const defaults: GalleryFilters = { ...defaultGalleryFilters };
@@ -540,7 +544,10 @@ function ResultCard({
   onOpen: () => void;
 }) {
   const frames = result.frames ?? [];
-  const cycle = useComparisonCycle(frames.length);
+  const cycle = useComparisonCycle(
+    frames.length,
+    frames.length > 1 ? comparisonPlaybackStorageKey(result.treatmentId ?? result.id) : undefined,
+  );
   const frame = frames.length > 1 ? frames[cycle.index] : undefined;
   const previewId = frame?.id ?? result.id;
   const angleName = frame?.angleName ?? result.angleName;
@@ -602,7 +609,7 @@ function ResultCard({
       </button>
       {frames.length > 1 ? (
         <div className="border-t border-border px-3 py-3">
-          <ComparisonCycleControls
+          <HomeComparisonControls
             length={frames.length}
             index={cycle.index}
             playing={cycle.playing}

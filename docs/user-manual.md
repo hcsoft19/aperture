@@ -100,7 +100,9 @@ The card starts **Not aligned** and **Not shared**. **Open comparison** adjusts 
 
 **Release session** is separate. It controls whether the patient can open that visit. Clinic staff can view saved photographs either way.
 
-A comparison needs both visits finished. Photographs filed with **No guideline** pair in the order they were taken and become a before-and-after card too. One baseline and one follow-up are enough. **Play comparisons** shows the before photograph, then the follow-up. Each picture stays for 4 seconds. Playback stays off until it is turned on. **Photograph order** chooses which picture plays first.
+A comparison needs both visits finished. Photographs filed with **No guideline** pair in the order they were taken and become a before-and-after card too. One before-and-after stays as it is. **Play comparisons**, **Previous comparison**, **Next comparison**, and **Photograph order** appear on the treatment after a second pair joins that card. Each comparison stays for 4 seconds. Playback stays off until it is turned on. **Photograph order** is only on the treatment.
+
+On Home, a card with more than one comparison keeps that playback setting. After **Play comparisons** is turned on, the home card keeps playing and does not show previous or next. While playback is off, the home card shows arrow buttons for the previous and next comparison.
 
 ## Home after the visits
 

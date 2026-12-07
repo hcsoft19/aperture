@@ -1,18 +1,56 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type SetStateAction } from "react";
 
 import { Button } from "@/components/ui/button";
 
 export const COMPARISON_CYCLE_MS = 4000;
 
-export function useComparisonCycle(length: number) {
+export function comparisonPlaybackStorageKey(id: string) {
+  return `aperture.comparison-playback.${id}`;
+}
+
+function playbackEventName(storageKey: string) {
+  return `aperture-playback:${storageKey}`;
+}
+
+function readPlayback(storageKey: string | undefined, length: number) {
+  if (!storageKey || length < 2) {
+    return false;
+  }
+  return window.localStorage.getItem(storageKey) === "on";
+}
+
+function subscribePlayback(storageKey: string, onStoreChange: () => void) {
+  const eventName = playbackEventName(storageKey);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === storageKey) {
+      onStoreChange();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(eventName, onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(eventName, onStoreChange);
+  };
+}
+
+export function useComparisonCycle(length: number, storageKey?: string) {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => (storageKey ? subscribePlayback(storageKey, onStoreChange) : () => {}),
+    [storageKey],
+  );
+  const getSnapshot = useCallback(() => readPlayback(storageKey, length), [storageKey, length]);
+  const storedPlaying = useSyncExternalStore(subscribe, getSnapshot, () => false);
+  const [localPlaying, setLocalPlaying] = useState(false);
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const playing = storageKey ? storedPlaying : localPlaying;
   const safeIndex = length === 0 ? 0 : Math.min(index, length - 1);
 
   useEffect(() => {
-    if (!playing || length < 1) {
+    if (!playing || length < 2) {
       return;
     }
     const timer = window.setInterval(() => {
@@ -20,6 +58,16 @@ export function useComparisonCycle(length: number) {
     }, COMPARISON_CYCLE_MS);
     return () => window.clearInterval(timer);
   }, [playing, length]);
+
+  function setPlaying(value: SetStateAction<boolean>) {
+    const next = typeof value === "function" ? value(playing) : value;
+    if (storageKey && length >= 2) {
+      window.localStorage.setItem(storageKey, next ? "on" : "off");
+      window.dispatchEvent(new Event(playbackEventName(storageKey)));
+      return;
+    }
+    setLocalPlaying(next);
+  }
 
   return { index: safeIndex, setIndex, playing, setPlaying };
 }
@@ -31,7 +79,6 @@ export function ComparisonCycleControls({
   onPrevious,
   onNext,
   onToggle,
-  itemName = "Comparison",
 }: {
   length: number;
   index: number;
@@ -39,23 +86,24 @@ export function ComparisonCycleControls({
   onPrevious: () => void;
   onNext: () => void;
   onToggle: () => void;
-  itemName?: string;
 }) {
   if (length < 1) {
     return null;
   }
 
+  const single = length < 2;
+
   return (
     <div className="flex flex-col gap-2">
       <p className="text-base" aria-live="polite">
-        {itemName} {index + 1} of {length}
+        Comparison {index + 1} of {length}
       </p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onPrevious}>
-          Previous {itemName.toLowerCase()}
+        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onPrevious} disabled={single}>
+          Previous comparison
         </Button>
-        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onNext}>
-          Next {itemName.toLowerCase()}
+        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onNext} disabled={single}>
+          Next comparison
         </Button>
       </div>
       <Button
@@ -65,12 +113,65 @@ export function ComparisonCycleControls({
         className="w-full sm:w-auto"
         aria-pressed={playing}
         onClick={onToggle}
+        disabled={single}
       >
         {playing ? "Stop comparison playback" : "Play comparisons"}
       </Button>
       <p className="text-base text-muted-foreground">
-        Playback stays off until you turn it on. Each {itemName.toLowerCase()} stays for 4 seconds. One baseline and one follow-up are enough.
+        {single
+          ? "This treatment has one before-and-after. Another pair joins this card. Each picture then stays for 4 seconds."
+          : "Playback stays off until you turn it on. Each comparison stays for 4 seconds."}
       </p>
+    </div>
+  );
+}
+
+export function HomeComparisonControls({
+  length,
+  index,
+  playing,
+  onPrevious,
+  onNext,
+  onToggle,
+}: {
+  length: number;
+  index: number;
+  playing: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+  onToggle: () => void;
+}) {
+  if (length < 2) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-base" aria-live="polite">
+        Comparison {index + 1} of {length}
+      </p>
+      {playing ? null : (
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" size="lg" variant="outline" className="w-full" onClick={onPrevious}>
+            <ChevronLeft aria-hidden="true" />
+            Previous
+          </Button>
+          <Button type="button" size="lg" variant="outline" className="w-full" onClick={onNext}>
+            Next
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+      <Button
+        type="button"
+        size="lg"
+        variant={playing ? "secondary" : "outline"}
+        className="w-full"
+        aria-pressed={playing}
+        onClick={onToggle}
+      >
+        {playing ? "Stop comparison playback" : "Play comparisons"}
+      </Button>
     </div>
   );
 }

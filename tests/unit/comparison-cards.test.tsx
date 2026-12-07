@@ -2,6 +2,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ClinicComparisonList } from "@/features/comparisons/clinic-comparison-list";
+import {
+  HomeComparisonControls,
+  comparisonPlaybackStorageKey,
+  useComparisonCycle,
+} from "@/features/comparisons/cycle-controls";
 import { groupComparisons, type ComparisonMember } from "@/features/comparisons/group";
 
 vi.mock("@/features/comparisons/actions", () => ({
@@ -198,7 +203,7 @@ describe("grouped comparison card", () => {
     expect(screen.getByRole("link", { name: "Left · Open this comparison" })).toBeInTheDocument();
   });
 
-  it("shows playback on a treatment that has one before-and-after", () => {
+  it("keeps playback off until a second pair joins the treatment", () => {
     render(
       <ClinicComparisonList
         treatmentId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
@@ -206,23 +211,13 @@ describe("grouped comparison card", () => {
       />,
     );
 
-    const play = screen.getByRole("button", { name: "Play comparisons" });
-    expect(play).toBeEnabled();
-    expect(play).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("heading", { name: "Photograph order" })).toBeInTheDocument();
-    expect(screen.getByText("1. Before")).toBeInTheDocument();
-    expect(screen.getByText("2. Follow-up")).toBeInTheDocument();
-    expect(screen.getByText(/One baseline and one follow-up are enough/)).toBeInTheDocument();
-
-    fireEvent.click(play);
-    expect(screen.getByRole("button", { name: "Stop comparison playback" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Photograph 1 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Play comparisons" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Previous comparison" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next comparison" })).toBeDisabled();
+    expect(screen.queryByRole("heading", { name: "Photograph order" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Another pair joins this card/)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Before: Photograph" })).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: "Follow-up: Photograph" })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Next photograph" }));
-    expect(screen.getByText("Photograph 2 of 2")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Follow-up: Photograph" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "After: Photograph" })).toBeInTheDocument();
   });
 
   it("shows play and order for photographs that have no angle", () => {
@@ -243,5 +238,69 @@ describe("grouped comparison card", () => {
     expect(screen.getByRole("heading", { name: "Photograph order" })).toBeInTheDocument();
     expect(screen.getByText("1. Photograph")).toBeInTheDocument();
     expect(screen.getByText("2. Photograph")).toBeInTheDocument();
+  });
+});
+
+function HomeCard({ storageKey }: { storageKey: string }) {
+  const cycle = useComparisonCycle(2, storageKey);
+  return (
+    <HomeComparisonControls
+      length={2}
+      index={cycle.index}
+      playing={cycle.playing}
+      onPrevious={() => cycle.setIndex((cycle.index - 1 + 2) % 2)}
+      onNext={() => cycle.setIndex((cycle.index + 1) % 2)}
+      onToggle={() => cycle.setPlaying((current) => !current)}
+    />
+  );
+}
+
+describe("home comparison playback", () => {
+  const storageKey = comparisonPlaybackStorageKey("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+
+  afterEach(() => {
+    window.localStorage.removeItem(storageKey);
+  });
+
+  it("shows arrow buttons while playback is off and hides them while it plays", () => {
+    render(<HomeCard storageKey={storageKey} />);
+
+    expect(screen.getByRole("button", { name: "Previous" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+    expect(screen.queryByRole("heading", { name: "Photograph order" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Play comparisons" }));
+
+    expect(screen.getByRole("button", { name: "Stop comparison playback" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Previous" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
+  });
+
+  it("keeps playback on when the home card is opened again", () => {
+    const first = render(<HomeCard storageKey={storageKey} />);
+    fireEvent.click(screen.getByRole("button", { name: "Play comparisons" }));
+    first.unmount();
+
+    render(<HomeCard storageKey={storageKey} />);
+
+    expect(screen.getByRole("button", { name: "Stop comparison playback" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Previous" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the home card playing after playback is turned on from the treatment", () => {
+    render(
+      <ClinicComparisonList
+        treatmentId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        cards={[{ id: frames[0].id, grouped: true, frames }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Play comparisons" }));
+    cleanup();
+
+    render(<HomeCard storageKey={storageKey} />);
+
+    expect(screen.getByRole("button", { name: "Stop comparison playback" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("heading", { name: "Photograph order" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Previous" })).not.toBeInTheDocument();
   });
 });
