@@ -164,7 +164,7 @@ A finished visit lists the saved angles and no longer opens the camera. **Edit**
 
 ![Finished baseline with the front angle saved](manual/baseline.png)
 
-Photographs filed with **No guideline** stay on the chart. When both visits are finished, those photographs pair in the order they were taken and become a before-and-after card as well. A named guideline still pairs photographs of the same angle.
+A comparison needs both visits finished and the same named angle. **No guideline** keeps the photograph on the chart. Finishing a follow-up of those photographs is refused, because a comparison has to use two photographs of the same angle. Choose a guideline before the baseline when the visit should become a card.
 
 ## Comparison cards
 
