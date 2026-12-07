@@ -120,16 +120,14 @@ function ClinicComparisonCard({
       <p className="text-sm text-muted-foreground">
         {frame.aligned ? "Aligned" : "Not aligned"} · {frame.shared ? "Shared" : "Not shared"}
       </p>
-      {grouped ? (
-        <ComparisonCycleControls
-          length={order.length}
-          index={cycle.index}
-          playing={cycle.playing}
-          onPrevious={() => cycle.setIndex((cycle.index - 1 + order.length) % order.length)}
-          onNext={() => cycle.setIndex((cycle.index + 1) % order.length)}
-          onToggle={() => cycle.setPlaying((current) => !current)}
-        />
-      ) : null}
+      <ComparisonCycleControls
+        length={order.length}
+        index={cycle.index}
+        playing={cycle.playing}
+        onPrevious={() => cycle.setIndex((cycle.index - 1 + order.length) % order.length)}
+        onNext={() => cycle.setIndex((cycle.index + 1) % order.length)}
+        onToggle={() => cycle.setPlaying((current) => !current)}
+      />
       {grouped ? (
         <ComparisonOrderControls frames={order} pending={pending} onMove={(index, direction) => void move(index, direction)} />
       ) : null}

@@ -5,6 +5,7 @@ export type ComparisonMember = {
   takenAt: string;
   cardOrder: number | null;
   equalAngles: boolean;
+  treatmentId?: string | null;
 };
 
 export type ComparisonCard<T extends ComparisonMember> = {
@@ -33,28 +34,28 @@ export function readEqualAngles(value: unknown): boolean {
 }
 
 /**
- * Groups comparisons that pair one baseline session with one follow-up when
- * both sessions have the same number of photographs and every photograph is
- * paired. The card id stays the earliest photograph. Display order follows a
- * saved clinic order when that order names every comparison once, and
- * otherwise follows the time the follow-up photographs were taken.
+ * Groups every comparison that belongs to one treatment, including photographs
+ * filed with no guideline. A treatment with two or more pairs is one card.
+ * The card id stays the earliest photograph. Display order follows a saved
+ * clinic order when that order names every comparison once, and otherwise
+ * follows the time the follow-up photographs were taken.
  *
- * Pass null counts when the viewer cannot count every photograph. Grouping
- * then uses the equalAngles mark written when the follow-up was completed.
+ * Comparisons that do not name a treatment stay together when they pair the
+ * same baseline session with the same follow-up. One pair stays its own card.
+ * Session photograph counts are ignored: extra unpaired photographs do not
+ * hide the card.
  */
 export function groupComparisons<T extends ComparisonMember>(
   items: readonly T[],
   sessionPhotoCounts: ReadonlyMap<string, number> | null,
 ): ComparisonCard<T>[] {
+  void sessionPhotoCounts;
   const buckets = new Map<string, T[]>();
   const cards: ComparisonCard<T>[] = [];
   const seenGroups = new Set<string>();
 
   for (const item of items) {
-    if (!item.beforeSessionId || !item.afterSessionId) {
-      continue;
-    }
-    const key = `${item.beforeSessionId}:${item.afterSessionId}`;
+    const key = groupKey(item);
     const bucket = buckets.get(key) ?? [];
     if (!bucket.some((member) => member.id === item.id)) {
       bucket.push(item);
@@ -64,17 +65,13 @@ export function groupComparisons<T extends ComparisonMember>(
 
   const groupedKeys = new Set<string>();
   for (const [key, bucket] of buckets) {
-    if (shouldGroup(bucket, sessionPhotoCounts)) {
+    if (bucket.length >= 2 && !key.startsWith("solo:")) {
       groupedKeys.add(key);
     }
   }
 
   for (const item of items) {
-    if (!item.beforeSessionId || !item.afterSessionId) {
-      cards.push({ id: item.id, grouped: false, items: [item] });
-      continue;
-    }
-    const key = `${item.beforeSessionId}:${item.afterSessionId}`;
+    const key = groupKey(item);
     if (!groupedKeys.has(key)) {
       cards.push({ id: item.id, grouped: false, items: [item] });
       continue;
@@ -90,19 +87,14 @@ export function groupComparisons<T extends ComparisonMember>(
   return cards;
 }
 
-function shouldGroup<T extends ComparisonMember>(
-  bucket: readonly T[],
-  sessionPhotoCounts: ReadonlyMap<string, number> | null,
-): boolean {
-  if (bucket.length < 2) {
-    return false;
+function groupKey(item: ComparisonMember) {
+  if (item.treatmentId) {
+    return `treatment:${item.treatmentId}`;
   }
-  const before = sessionPhotoCounts?.get(bucket[0].beforeSessionId);
-  const after = sessionPhotoCounts?.get(bucket[0].afterSessionId);
-  if (before !== undefined && after !== undefined) {
-    return before === after && before === bucket.length && before > 1;
+  if (!item.beforeSessionId || !item.afterSessionId) {
+    return `solo:${item.id}`;
   }
-  return bucket.every((item) => item.equalAngles);
+  return `session:${item.beforeSessionId}:${item.afterSessionId}`;
 }
 
 function orderForDisplay<T extends ComparisonMember>(items: readonly T[]): T[] {

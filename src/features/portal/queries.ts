@@ -264,6 +264,7 @@ export async function getReleasedTreatment(treatmentId: string): Promise<Release
         afterZoom: alignment.afterZoom,
       } satisfies ReleasedComparison,
       id: item.id,
+      treatmentId: treatment.id,
       beforeSessionId: before?.session_id ?? "",
       afterSessionId: after?.session_id ?? "",
       takenAt: after?.captured_at ?? after?.created_at ?? item.created_at,

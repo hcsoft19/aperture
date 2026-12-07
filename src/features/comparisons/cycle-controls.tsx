@@ -39,9 +39,11 @@ export function ComparisonCycleControls({
   onNext: () => void;
   onToggle: () => void;
 }) {
-  if (length < 2) {
+  if (length < 1) {
     return null;
   }
+
+  const single = length < 2;
 
   return (
     <div className="flex flex-col gap-2">
@@ -49,10 +51,10 @@ export function ComparisonCycleControls({
         Comparison {index + 1} of {length}
       </p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onPrevious}>
+        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onPrevious} disabled={single}>
           Previous comparison
         </Button>
-        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onNext}>
+        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onNext} disabled={single}>
           Next comparison
         </Button>
       </div>
@@ -63,11 +65,14 @@ export function ComparisonCycleControls({
         className="w-full sm:w-auto"
         aria-pressed={playing}
         onClick={onToggle}
+        disabled={single}
       >
         {playing ? "Stop comparison playback" : "Play comparisons"}
       </Button>
-      <p className="text-sm text-muted-foreground">
-        Playback stays off until you turn it on. Each comparison stays for 4 seconds.
+      <p className="text-base text-muted-foreground">
+        {single
+          ? "This treatment has one before-and-after. Another pair joins this card. Each picture then stays for 4 seconds."
+          : "Playback stays off until you turn it on. Each comparison stays for 4 seconds."}
       </p>
     </div>
   );

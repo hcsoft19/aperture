@@ -100,7 +100,10 @@ async function TreatmentContent({ params }: TreatmentPageProps) {
     savedCounts[photo.sessionId] = (savedCounts[photo.sessionId] ?? 0) + 1;
     sessionPhotoCounts.set(photo.sessionId, (sessionPhotoCounts.get(photo.sessionId) ?? 0) + 1);
   }
-  const comparisonCards = groupComparisons(comparisons, sessionPhotoCounts).map((card) => ({
+  const comparisonCards = groupComparisons(
+    comparisons.map((item) => ({ ...item, treatmentId: treatment.id })),
+    sessionPhotoCounts,
+  ).map((card) => ({
     id: card.id,
     grouped: card.grouped,
     frames: card.items.map((item) => ({

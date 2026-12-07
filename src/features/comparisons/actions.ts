@@ -76,6 +76,7 @@ export async function saveComparisonOrderAction(input: {
       {
         id: row.id,
         alignment: row.alignment,
+        treatmentId: parsed.data.treatmentId,
         beforeSessionId: before.session_id,
         afterSessionId: after.session_id,
         takenAt: after.captured_at ?? after.created_at,
