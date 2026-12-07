@@ -8,7 +8,7 @@ The example charts use different people on purpose:
 
 - A woman in her early sixties, deep brown skin, for a facial injectable.
 - A man in his late twenties, fair skin, for professional whitening.
-- A non-binary adult in their mid-forties, warm olive skin, for abdominal cryolipolysis.
+- A woman in her early thirties, warm golden-brown skin, for abdominal cryolipolysis.
 
 ## The workspace
 
@@ -64,7 +64,7 @@ Open a row to see that chart.
 
 **New chart** stays inside the clinic named at the top of the screen.
 
-First name and last name are required. Patient gender, date of birth, contact email, and phone are optional. Gender can be Female, Male, or Non-binary. Record only information the patient supplied, then choose **Save chart**.
+First name and last name are required. Patient gender, date of birth, contact email, and phone are optional. Gender can be Not recorded, Female, Male, Non-binary, Self-described, or Prefer not to say. Record only information the patient supplied, then choose **Save chart**.
 
 ![New chart](manual/new-chart.png)
 
@@ -147,22 +147,33 @@ Confirm **The patient agrees to clinical photographs for this treatment**, then 
 
 Take a photograph, or choose **Use a saved photograph**. Use an original at least 1000 pixels on the shortest side. The shortest side is the smaller of the width and the height. A thumbnail or a reduced copy is refused.
 
-Review the photograph before it is kept.
+Review the photograph before it is kept. The examples below use a saved Body front photograph, because this guide cannot open a live camera. The same review appears after a camera frame.
 
-- With a guideline, confirm the checks for that angle, such as framing, lighting, and expression.
+The filled chip is the angle you are filing. **Review** marks the photograph you are about to keep. Choose the next chip, such as **Body side** or **Body back**, before you file the next photograph.
+
+![Review of a saved Body front photograph](manual/capture-review.png)
+
+Confirm the checks under the photograph.
+
+- A body angle asks **The subject matches this step.**, **The lighting is even.**, and **The photograph is clear enough to keep.**
+- A facial angle asks **The face matches the guide.**, **The lighting is even.**, and **The expression is neutral.**
 - With no guideline, confirm **This is the photograph to keep.**
 
-**Use this photograph** stays off until those checks are confirmed. **Retake** discards the review and returns to the camera. **Save and edit** keeps the photograph and opens the editor.
+**Use this photograph** stays off until those checks are confirmed. **Retake** discards the review and returns to the camera. **Save and edit** keeps the photograph and opens the editor. **Previous** and **Next photograph** move between angles in this visit. **Finish session** closes the visit. **Discard session** is available before any photograph is saved. After one is saved, that button reads **Cancel session**.
+
+![Review checks before the photograph is kept](manual/capture-checks.png)
 
 **Smart guidance** can ask you to hold still when a live frame looks soft. Turn **Smart guidance for this clinic** off when you are filing a saved photograph and you want that check skipped. A guided angle still needs its review checks.
 
-Each saved photograph is one angle of this visit. The angle chip changes to **saved**, for example **Front — 0 degrees · saved**. Choose the next angle before you file the next photograph. Another photograph added before you finish still belongs to the same visit.
+Each saved photograph is one angle of this visit. The angle chip changes to **saved**, for example **Body front · saved** or **Front — 0 degrees · saved**. Another photograph added before you finish still belongs to the same visit.
 
-When the series is incomplete, write the reason in **Missing angles**. The reason needs at least a few words. **Finish baseline** or **Finish follow-up** closes the visit. A follow-up left unfinished stays in **Today** as a draft.
+When the series is incomplete, open **Session details** and write the reason in **Missing angles**. The reason needs at least a few words. **Finish session** closes the visit. A follow-up left unfinished stays in **Today** as a draft.
 
 A finished visit lists the saved angles and no longer opens the camera. **Edit** opens one angle. **Take follow-up photographs** starts the next visit. **Back to treatment** returns to the treatment page.
 
 ![Finished baseline with the front angle saved](manual/baseline.png)
+
+![Finished body baseline](manual/body-baseline.png)
 
 A comparison needs both visits finished and the same named angle. **No guideline** keeps the photograph on the chart. Finishing a follow-up of those photographs is refused, because a comparison has to use two photographs of the same angle. Choose a guideline before the baseline when the visit should become a card.
 
@@ -192,7 +203,9 @@ Finishing a follow-up of the same angle creates the card on the treatment. **Bef
 
 ### The photograph editor
 
-**Edit** on a chart, a visit, or a comparison opens the editor. The tools are **Look**, **Crop**, **Rotate**, **Cover**, and **Background**. Look adjusts the presentation. Crop and Rotate change the framing of the copy. Cover hides a region. Background can replace the area around the subject after you opt in on that photograph. Undo and redo step through the edits you have made. Saving writes a presentation copy. The original file remains the clinic record. A report that uses an edited presentation includes a **Presentation edit** disclosure.
+**Edit** on a chart, a visit, or a comparison opens the editor. **Save and edit** on the capture review does the same after the photograph is kept. The tools are **Look**, **Crop**, **Rotate**, **Cover**, and **Background**. Look adjusts the presentation. Crop and Rotate change the framing of the copy. Cover hides a region. Background can replace the area around the subject after you opt in on that photograph. **Undo** and **Redo** step through the edits you have made. **Save** writes a presentation copy. **Zoom** and **Adjust with sliders** change how you frame that copy. The original file remains the clinic record. A report that uses an edited presentation includes a **Presentation edit** disclosure.
+
+![Photograph editor, with Look selected](manual/editor.png)
 
 ## Clinic
 
